@@ -101,14 +101,22 @@ input[type=range]{accent-color:var(--accent);width:100%}
 .refbox a:hover{text-decoration:underline}
 .refbox h4{margin:0 0 8px;color:var(--ink);font-size:13px;font-weight:700}
 .refbox p{margin:4px 0}
-.brand-card{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px 24px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
-.brand-card .b-intro{display:flex;align-items:center;gap:12px;max-width:460px}
+.aoi-status{margin-top:6px;font-size:11.5px;line-height:1.55;color:var(--muted);min-height:18px}
+.aoi-status.ok{color:var(--accent)}
+.aoi-status.warn{color:var(--warn)}
+.aoi-status.err{color:var(--red)}
+.dxf-opts{margin-top:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--surface)}
+.dxf-opts[hidden]{display:none}
+.dxf-opts label{display:block;font-size:11.5px;color:var(--ink2);margin-bottom:4px}
+.brand-card{max-width:1120px;margin:20px auto 0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px 28px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.brand-card .b-intro{display:flex;align-items:center;gap:16px;min-width:0}
 .brand-card img.avatar{width:56px;height:56px;border-radius:8px;border:1px solid var(--line);object-fit:cover;flex:none}
-.brand-card h3{margin:0 0 4px;font-size:16px;font-weight:700}
-.brand-card p{margin:0;font-size:12px;color:var(--ink2)}
-.brand-card .b-qr{display:flex;align-items:center;gap:12px;border-left:1px solid var(--line);padding-left:24px}
-.brand-card img.qr{width:88px;height:88px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:2px}
-.brand-card .qr-tip{font-size:12px;color:var(--muted)}
+.brand-card .b-text{min-width:0}
+.brand-card h3{margin:0 0 4px;font-size:15px;font-weight:600;line-height:1.4}
+.brand-card p{margin:0;font-size:12px;line-height:1.65;color:var(--ink2)}
+.brand-card .b-qr{display:flex;align-items:center;gap:16px;border-left:1px solid var(--line);padding-left:24px;min-width:0}
+.brand-card img.qr{width:92px;height:92px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:4px;flex:none}
+.brand-card .qr-tip{font-size:11.5px;line-height:1.6;color:var(--muted);max-width:168px}
 #toastWrap{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{background:var(--ink);color:#fff;border-left:2px solid var(--accent);border-radius:4px;padding:8px 16px;font-size:12px;max-width:380px;animation:fade .16s ease-out}
 .toast.warn{border-left-color:var(--muted)}
@@ -117,7 +125,9 @@ input[type=range]{accent-color:var(--accent);width:100%}
 #busy{position:fixed;inset:0;background:rgba(24,34,28,.36);z-index:70;display:none;align-items:center;justify-content:center}
 #busy.show{display:flex}
 #busy .box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px 24px;font-weight:500}
-@media(max-width:1080px){main.wrap{grid-template-columns:1fr;padding:16px;gap:16px}.side{order:2}.stage{order:1}.check-panel .ck-body{grid-template-columns:1fr}.brand-card .b-qr{border-left:none;padding-left:0}}
+@media(max-width:1080px){main.wrap{grid-template-columns:1fr;padding:16px;gap:16px}.side{order:2}.stage{order:1}.check-panel .ck-body{grid-template-columns:1fr}}
+@media(max-width:860px){.brand-card{grid-template-columns:1fr;padding:20px 24px;gap:20px}.brand-card .b-qr{border-left:none;border-top:1px solid var(--line);padding-left:0;padding-top:20px}}
+@media(max-width:480px){.brand-card{padding:20px 16px}.brand-card .b-intro{align-items:flex-start;gap:12px}.brand-card img.avatar{width:48px;height:48px}.brand-card .b-qr{gap:12px}.brand-card img.qr{width:80px;height:80px;padding:4px}.brand-card .qr-tip{max-width:none;flex:1}}
 </style>
 </head>
 <body>
@@ -149,12 +159,17 @@ input[type=range]{accent-color:var(--accent);width:100%}
           </select>
         </div>
         <div class="field">
-          <label>导入自定义区域数据（GeoJSON / KML 面要素）</label>
+          <label>导入自定义区域数据（GeoJSON / KML / KMZ / SHP / DXF 面要素）</label>
           <div class="drop" id="dropAOI">
             <div class="big">选择或拖入区域文件</div>
-            <div class="small">.geojson / .json / .kml · 仅本地解析，不上传</div>
+            <div class="small">.geojson / .json / .kml / .kmz / .dxf / .shp（连同 .dbf / .prj）· 仅本地解析，不上传</div>
           </div>
-          <input type="file" id="fileAOI" accept=".geojson,.json,.kml" hidden>
+          <input type="file" id="fileAOI" accept=".geojson,.json,.kml,.kmz,.dxf,.shp,.dbf,.prj,.cpg,.shx" multiple hidden>
+          <div class="aoi-status" id="aoiStatus" aria-live="polite">支持多文件一同拖入（如 .shp + .dbf + .prj）</div>
+          <div class="dxf-opts" id="dxfOpts" hidden>
+            <label for="inpDxfCm">DXF 中央经线（°，可选；修改后自动重算）</label>
+            <input id="inpDxfCm" type="number" min="72" max="136" step="0.5" placeholder="如 114，仅在投影坐标偏移时填写">
+          </div>
         </div>
         <div class="field">
           <label for="rngBuffer">周边扩展范围 <b id="vBuffer">150</b> km</label>
@@ -341,7 +356,7 @@ input[type=range]{accent-color:var(--accent);width:100%}
   <div class="b-intro">
     <!-- 替换位置 1：公众号头像 -->
     <img class="avatar" src="data:image/jpeg;base64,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" alt="山边拾记头像">
-    <div>
+    <div class="b-text">
       <h3>山边拾记</h3>
       <p>关注公众号，获取更多 GIS 实用工具、工程计算表、规范条文解读与避坑实录。</p>
     </div>
@@ -360,7 +375,7 @@ input[type=range]{accent-color:var(--accent);width:100%}
 (function(){
 'use strict';
 const $=(s,el)=>(el||document).querySelector(s), $$=(s,el)=>Array.prototype.slice.call((el||document).querySelectorAll(s));
-const RAD=Math.PI/180, MPD=6378137*Math.PI/180;
+const RAD=Math.PI/180, DEG=180/Math.PI, MPD=6378137*Math.PI/180;
 const FONT='"Noto Sans SC","Microsoft YaHei","PingFang SC","SimHei",sans-serif';
 const DEFAULT_PLACE='珠海市', PREF_KEY='sbsj_eqmap_prefs_v1';
 const BASE_CDN='https://cdn.jsdelivr.net/npm/chinese-global-compliant-geodata@1.0.0/dist/src/geojson/countries/as/chn/global/';
@@ -566,6 +581,7 @@ async function loadPlace(place){
     const bb=bboxOfRings(rings);if(!bb)throw new Error('边界几何为空');
     S.region={name:label,adcode,rings,bbox:bb,isAOI:false,source:src};
     S.view={zoom:1,offX:0,offY:0};
+    impLastDxf=null;$('#dxfOpts').hidden=true;impSetAoiStatus('');
     $('#inpPlace').value=place;$('#curPlace').textContent=label;
     $('#inpTitle').value=label+'周边地震分布图';
     $('#inpSub').value='目标区域：'+label+' · 周边 '+S.bufferKm+' km · 边界：'+src;
@@ -707,39 +723,746 @@ function parseCatFile(text,name){
       place:p.place||p.title||p.location||'',src:'导入目录'};
   }).filter(Boolean);
 }
-function kmlToGeoJSON(text){
-  const doc=new DOMParser().parseFromString(text,'text/xml');
-  const polys=Array.from(doc.getElementsByTagName('Polygon')).map(p=>{
-    const c=p.getElementsByTagName('coordinates')[0];if(!c)return null;
-    const ring=c.textContent.trim().split(/\s+/).map(s=>s.split(',').map(Number)).filter(p=>p.length>=2&&isFinite(p[0])&&isFinite(p[1]));
-    return ring.length>=3?{type:'Polygon',coordinates:[ring]}:null;
-  }).filter(Boolean);
-  return {type:'FeatureCollection',features:polys.map((geometry,i)=>({type:'Feature',properties:{name:'导入区域 '+(i+1)},geometry}))};
+/* ============ 自定义区域数据导入：GeoJSON / KML / KMZ / SHP / DXF ============ */
+let impLastDxf = null;
+function impSetAoiStatus(msg, type){
+  const el = $('#aoiStatus'); if(!el) return;
+  el.textContent = msg || ''; el.className = 'aoi-status' + (type ? ' ' + type : '');
 }
-async function readImportFile(file,kind){
-  try{
-    const text=await file.text();
-    if(kind==='aoi'){
-      let gj;
-      if(file.name.toLowerCase().endsWith('.kml'))gj=kmlToGeoJSON(text);
-      else gj=JSON.parse(text);
-      const rings=collectRings(gj),bb=bboxOfRings(rings);
-      if(!bb)throw new Error('未找到有效的多边形/ multiPolygon 面要素');
-      S.region={name:file.name.replace(/\.[^.]+$/,''),adcode:'',rings,bbox:bb,isAOI:true,source:'用户导入区域数据（'+file.name+'）'};
-      S.view={zoom:1,offX:0,offY:0};
-      $('#curPlace').textContent=S.region.name;
-      $('#inpTitle').value=S.region.name+'周边地震分布图';
-      $('#inpSub').value='目标区域：'+S.region.name+' · 周边 '+S.bufferKm+' km · 边界：用户导入';
-      syncCfgFromInputs();renderStats();requestRender();
-      toast('已导入区域「'+S.region.name+'」（'+rings.length+' 个面）');
-    }else{
-      const list=parseCatFile(text,file.name);
-      if(!list.length)throw new Error('未解析到有效地震记录（需含经度、纬度、震级）');
-      S.quakes=list;S.catalogLabel='导入目录：'+file.name;
-      renderStats();requestRender();toast('已导入 '+list.length+' 条地震记录（本地处理，未上传）');
+function impExt(name){ return String(name || '').split('.').pop().toLowerCase(); }
+function impBase(name){ return String(name || '').replace(/\.[^.]+$/, ''); }
+function impIsMeaningfulName(s){
+  s = String(s == null ? '' : s).trim();
+  if(!s || s.length > 24 || /^[-+]?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(s)) return false;
+  if(/^[0-9a-fA-F]{8}-?[0-9a-fA-F-]{4,}$/.test(s)) return false;
+  return /[\u4e00-\u9fa5A-Za-z]/.test(s);
+}
+function impDecodeText(buf){
+  try{ return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+  catch(e){
+    try{ return new TextDecoder('gb18030').decode(buf); }
+    catch(e2){ return new TextDecoder('utf-8').decode(buf); }
+  }
+}
+function impDecodeDxfBuffer(buf){
+  const head = new Uint8Array(buf, 0, Math.min(22, buf.byteLength));
+  let h = ''; for(let i = 0; i < head.length; i++) h += String.fromCharCode(head[i]);
+  if(h.indexOf('AutoCAD Binary DXF') === 0)
+    throw new Error('这是二进制 DXF，请先在 CAD 中「另存为 → ASCII DXF」后再导入');
+  return impDecodeText(buf);
+}
+function impDxfUnescape(s){
+  return String(s || '').replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\P/g, ' ').trim();
+}
+/* 凸度（组码 42）圆弧段细分：b = tan(θ/4)，正逆时针 */
+function impDxfBulgeMidPts(x0, y0, x1, y1, b){
+  const dx = x1 - x0, dy = y1 - y0, c = Math.hypot(dx, dy);
+  if(c < 1e-12 || Math.abs(b) < 1e-8) return [];
+  const nx = -dy / c, ny = dx / c;
+  const d = c * (1 - b * b) / (4 * b);
+  const cx = (x0 + x1) / 2 + nx * d, cy = (y0 + y1) / 2 + ny * d;
+  const R = c * (1 + b * b) / (4 * Math.abs(b));
+  if(!isFinite(R) || R > c * 1e4) return [];
+  const a0 = Math.atan2(y0 - cy, x0 - cx), th = 4 * Math.atan(b);
+  const n = Math.max(4, Math.min(48, Math.ceil(Math.abs(th) * 6)));
+  const out = [];
+  for(let k = 1; k < n; k++){
+    const a = a0 + th * (k / n);
+    out.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+  }
+  return out;
+}
+/* ASCII DXF 解析：严格两行组码/值成对（保留空值行），仅 ENTITIES 段，跳过图纸空间 */
+function impParseDxfEntities(text){
+  const pairs = [];
+  const rawLines = String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  for(let li = 0; li + 1 < rawLines.length;){
+    const cs = rawLines[li].trim();
+    if(!/^[-+]?\d+$/.test(cs)){ li++; continue; }
+    pairs.push([parseInt(cs, 10), rawLines[li + 1].trim()]);
+    li += 2;
+  }
+  let insunits = 0, entStart = -1, entEnd = pairs.length;
+  let section = '', inHeader = false;
+  for(let i = 0; i < pairs.length; i++){
+    const c = pairs[i][0], v = pairs[i][1];
+    if(c === 0 && v.toUpperCase() === 'SECTION'){
+      section = (pairs[i + 1] && pairs[i + 1][0] === 2) ? pairs[i + 1][1].toUpperCase() : '';
+      inHeader = section === 'HEADER';
+      if(section === 'ENTITIES' && entStart < 0) entStart = i + 2;
+      i++; continue;
     }
-  }catch(err){toast('导入失败：'+err.message,'err');}
+    if(c === 0 && v.toUpperCase() === 'ENDSEC'){
+      inHeader = false;
+      if(entStart >= 0){ entEnd = i; break; }
+      section = ''; continue;
+    }
+    if(inHeader && c === 9 && v.toUpperCase() === '$INSUNITS'){
+      for(let k = i + 1; k < Math.min(i + 6, pairs.length); k++){
+        if(pairs[k][0] === 70){ const iv = parseInt(pairs[k][1], 10); if(isFinite(iv)) insunits = iv; break; }
+      }
+    }
+  }
+  if(entStart < 0) throw new Error('DXF 中没有 ENTITIES 实体段（文件为空或格式有误）');
+  const unitScaleMap = { 0:1, 1:0.0254, 2:0.3048, 4:0.001, 5:0.01, 6:1, 7:1000, 14:0.1 };
+  const unitScale = unitScaleMap[insunits] == null ? 1 : unitScaleMap[insunits];
+  const ep = pairs.slice(entStart, entEnd);
+  const out = [], skipped = {};
+  let skippedPaper = 0;
+  const fieldNum = (f, code, def) => {
+    for(const kv of f) if(kv[0] === code){ const n = parseFloat(kv[1]); if(isFinite(n)) return n; }
+    return def;
+  };
+  const makePoly = (verts, closed) => {
+    const raw = [], count = verts.length, segN = closed ? count : count - 1;
+    for(let k = 0; k < segN; k++){
+      const v0 = verts[k], v1 = verts[(k + 1) % count];
+      if(k === 0) raw.push([v0.x, v0.y]);
+      for(const m of impDxfBulgeMidPts(v0.x, v0.y, v1.x, v1.y, v0.b || 0)) raw.push(m);
+      raw.push([v1.x, v1.y]);
+    }
+    if(raw.length < (closed ? 3 : 2)) return;
+    if(closed){
+      if(Math.hypot(raw[0][0] - raw[raw.length - 1][0], raw[0][1] - raw[raw.length - 1][1]) < 1e-9) raw.pop();
+      if(raw.length >= 3) out.push({ kind:'polygon', rings:[raw], name:'' });
+    } else out.push({ kind:'line', pts:raw, name:'' });
+  };
+  let i = 0;
+  while(i < ep.length){
+    if(ep[i][0] !== 0){ i++; continue; }
+    const type = ep[i][1].toUpperCase();
+    let j = i + 1; const f = [];
+    while(j < ep.length && ep[j][0] !== 0){ f.push(ep[j]); j++; }
+    if(type === 'POLYLINE'){
+      const verts = []; let k = j;
+      while(k < ep.length && ep[k][0] === 0){
+        const vt = ep[k][1].toUpperCase();
+        let m = k + 1; const vf = [];
+        while(m < ep.length && ep[m][0] !== 0){ vf.push(ep[m]); m++; }
+        if(vt === 'SEQEND'){ k = m; break; }
+        if(vt !== 'VERTEX'){ k = m; continue; }
+        verts.push({ x:fieldNum(vf, 10, NaN), y:fieldNum(vf, 20, NaN), b:fieldNum(vf, 42, 0) });
+        k = m;
+      }
+      if(String(fieldNum(f, 67, 0)) === '1'){ skippedPaper++; i = k; continue; }
+      const vv = verts.filter(v => isFinite(v.x) && isFinite(v.y));
+      if(vv.length >= 2) makePoly(vv, (fieldNum(f, 70, 0) & 1) !== 0);
+      i = k; continue;
+    }
+    i = j;
+    if(String(fieldNum(f, 67, 0)) === '1'){ skippedPaper++; continue; }
+    // CAD 图层名是制图分层，不是地名：一律不写入要素名称，避免图面出现莫名文字
+    if(type === 'LWPOLYLINE'){
+      const vv = [];
+      for(const kv of f){
+        if(kv[0] === 10){ const x = parseFloat(kv[1]); if(isFinite(x)) vv.push({ x, y:NaN, b:0 }); }
+        else if(kv[0] === 20 && vv.length && !isFinite(vv[vv.length - 1].y)) vv[vv.length - 1].y = parseFloat(kv[1]);
+        else if(kv[0] === 42 && vv.length) vv[vv.length - 1].b = parseFloat(kv[1]) || 0;
+      }
+      const valid = vv.filter(v => isFinite(v.x) && isFinite(v.y));
+      if(valid.length >= 2) makePoly(valid, (fieldNum(f, 70, 0) & 1) !== 0);
+    } else if(type === 'LINE'){
+      const x1 = fieldNum(f, 10, NaN), y1 = fieldNum(f, 20, NaN), x2 = fieldNum(f, 11, NaN), y2 = fieldNum(f, 21, NaN);
+      if([x1, y1, x2, y2].every(isFinite) && (x1 !== x2 || y1 !== y2)) out.push({ kind:'line', pts:[[x1, y1], [x2, y2]], name:'' });
+    } else if(type === 'CIRCLE'){
+      const cx = fieldNum(f, 10, NaN), cy = fieldNum(f, 20, NaN), r = fieldNum(f, 40, NaN);
+      if(isFinite(cx) && isFinite(cy) && r > 0){
+        const ring = [];
+        for(let k = 0; k < 48; k++){ const a = k / 48 * Math.PI * 2; ring.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+        out.push({ kind:'polygon', rings:[ring], name:'' });
+      }
+    } else if(type === 'ARC'){
+      const cx = fieldNum(f, 10, NaN), cy = fieldNum(f, 20, NaN), r = fieldNum(f, 40, NaN);
+      let a0 = fieldNum(f, 50, NaN), a1 = fieldNum(f, 51, NaN);
+      if(isFinite(cx) && isFinite(cy) && r > 0 && isFinite(a0) && isFinite(a1)){
+        while(a1 <= a0) a1 += 360;
+        const span = a1 - a0, n = Math.max(8, Math.min(96, Math.ceil(span / 4))), pts = [];
+        for(let k = 0; k <= n; k++){ const a = (a0 + span * k / n) * RAD; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+        out.push({ kind:'line', pts, name:'' });
+      }
+    } else if(type === 'POINT'){
+      const x = fieldNum(f, 10, NaN), y = fieldNum(f, 20, NaN);
+      if(isFinite(x) && isFinite(y)) out.push({ kind:'point', pts:[[x, y]], name:'' });
+    } else if(type === '3DFACE' || type === 'SOLID'){
+      const pts = [];
+      for(const [xc, yc] of [[10, 20], [11, 21], [12, 22], [13, 23]]){
+        const x = fieldNum(f, xc, NaN), y = fieldNum(f, yc, NaN);
+        if(isFinite(x) && isFinite(y)) pts.push([x, y]);
+      }
+      const uniq = pts.filter((p, idx) => idx === 0 || Math.abs(p[0] - pts[idx - 1][0]) + Math.abs(p[1] - pts[idx - 1][1]) > 1e-9);
+      if(uniq.length >= 3) out.push({ kind:'polygon', rings:[uniq], name:'' });
+    } else skipped[type] = (skipped[type] || 0) + 1;
+  }
+  const stitched = impStitchDxfLines(out);
+  if(!stitched.length) throw new Error('DXF 的 ENTITIES 段中没有可识别几何（支持闭合 LWPOLYLINE / POLYLINE / LINE 串接 / CIRCLE / ARC / 3DFACE / SOLID）');
+  return { ents:stitched, unitScale, insunits, skippedPaper, skipped };
 }
+/* 老式 DXF 常用首尾相接的 LINE 拼成闭合环：串接后闭合则转为面 */
+function impStitchDxfLines(feats){
+  const lines = feats.filter(f => f.kind === 'line' && f.pts.length >= 2);
+  const others = feats.filter(f => !(f.kind === 'line' && f.pts.length >= 2));
+  if(lines.length < 2) return feats;
+  const key = p => (+p[0]).toFixed(5) + ',' + (+p[1]).toFixed(5);
+  const pool = lines.map(l => ({ pts:l.pts.slice() }));
+  const result = others.slice();
+  let guard = 0;
+  while(pool.length && guard++ < 5000){
+    const seed = pool.shift();
+    let chain = seed.pts.slice(), changed = true;
+    while(changed){
+      changed = false;
+      const head = key(chain[0]), tail = key(chain[chain.length - 1]);
+      for(let k = 0; k < pool.length; k++){
+        const q = pool[k].pts, a = key(q[0]), b = key(q[q.length - 1]);
+        if(a === tail){ chain = chain.concat(q.slice(1)); pool.splice(k, 1); changed = true; break; }
+        if(b === tail){ chain = chain.concat(q.slice(0, -1).reverse()); pool.splice(k, 1); changed = true; break; }
+        if(a === head){ chain = q.slice().reverse().concat(chain.slice(1)); pool.splice(k, 1); changed = true; break; }
+        if(b === head){ chain = q.slice(0, -1).concat(chain); pool.splice(k, 1); changed = true; break; }
+      }
+    }
+    if(chain.length >= 4 && key(chain[0]) === key(chain[chain.length - 1])) result.push({ kind:'polygon', rings:[chain], name:'' });
+    else result.push({ kind:'line', pts:chain, name:'' });
+  }
+  return result;
+}
+/* 投影 WKT 解析与高斯-克吕格 / WebMercator 反算 */
+function impWktNum(wkt, key){
+  const m = new RegExp('PARAMETER\\s*\\[\\s*"?' + key + '"?\\s*,\\s*([-+]?[0-9]*\\.?[0-9]+(?:[eE][-+]?[0-9]+)?)', 'i').exec(wkt);
+  return m ? parseFloat(m[1]) : null;
+}
+function impParsePrj(wkt){
+  const t = String(wkt || '');
+  const info = { projected:/PROJCS\s*\[/i.test(t), geog:'', a:6378137, invF:298.257223563,
+    centralMeridian:null, falseE:null, falseN:null, k0:null, lat0:null, kind:'', webMerc:false };
+  if(/CGCS.?2000/i.test(t)){ info.geog = 'CGCS2000'; info.a = 6378137; info.invF = 298.257222101; }
+  else if(/Xian.?1980|西安80/i.test(t)){ info.geog = 'Xian1980'; info.a = 6378140; info.invF = 298.257; }
+  else if(/Beijing.?1954|北京54/i.test(t)){ info.geog = 'Beijing1954'; info.a = 6378245; info.invF = 298.3; }
+  else if(/WGS.?84/i.test(t)){ info.geog = 'WGS84'; }
+  if(!info.projected) return info;
+  if(/Web_Mercator|Pseudo.?Mercator/i.test(t)){
+    info.webMerc = true; info.kind = 'WebMercator'; info.centralMeridian = 0; info.k0 = 1; info.falseE = 0; info.falseN = 0;
+    return info;
+  }
+  const pm = /PROJECTION\s*\[\s*"([^"]+)"/i.exec(t);
+  info.kind = pm ? pm[1] : '';
+  info.centralMeridian = impWktNum(t, 'Central_Meridian');
+  if(info.centralMeridian === null) info.centralMeridian = impWktNum(t, 'Longitude_Of_Center');
+  info.falseE = impWktNum(t, 'False_Easting'); info.falseN = impWktNum(t, 'False_Northing');
+  info.k0 = impWktNum(t, 'Scale_Factor'); info.lat0 = impWktNum(t, 'Latitude_Of_Origin');
+  if(info.lat0 === null) info.lat0 = impWktNum(t, 'Latitude_Of_Center');
+  const s = t.replace(/"/g, '');
+  const zm = /(?:^|[_\s])ZONE_?(\d{1,2})(?=[_\s]|$)/i.exec(s);
+  if(/UTM/i.test(s) && zm){
+    const zn = parseInt(zm[1], 10);
+    if(info.centralMeridian === null) info.centralMeridian = zn * 6 - 183;
+    if(info.k0 === null) info.k0 = 0.9996;
+    const hemi = /ZONE_?\d{1,2}([NS])(?=[_\s]|$)/i.exec(s);
+    if(hemi && hemi[1].toUpperCase() === 'S' && info.falseN === null) info.falseN = 10000000;
+  } else if(zm){
+    const zn = parseInt(zm[1], 10);
+    const is3 = /3[_\- ]?DEGREE/i.test(s) || /CM_?\d{2,3}E/i.test(s);
+    if(info.centralMeridian === null){
+      const cm = /CM_?(\d{2,3})E/i.exec(s);
+      info.centralMeridian = cm ? parseInt(cm[1], 10) : (is3 ? zn * 3 : zn * 6 - 3);
+    }
+    if(info.falseE === null) info.falseE = zn * 1000000 + 500000;
+  }
+  if(info.centralMeridian === null){
+    const cm = /CM_?(\d{2,3})E/i.exec(s);
+    if(cm) info.centralMeridian = parseInt(cm[1], 10);
+  }
+  return info;
+}
+function impInvTransverseMercator(xm, ym, p){
+  const a = p.a, f = 1 / p.invF, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+  const lon0 = p.centralMeridian * RAD, lat0 = (p.lat0 || 0) * RAD;
+  const x0 = xm - p.falseE, y0 = ym - p.falseN;
+  const sq = Math.sqrt(1 - e2), e1 = (1 - sq) / (1 + sq);
+  const M0 = lat0 === 0 ? 0 : a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * lat0
+    - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * lat0)
+    + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * lat0)
+    - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * lat0));
+  const M = M0 + y0 / p.k0;
+  const mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+  const phi1 = mu + (3 * e1 / 2 - 27 * e1 * e1 * e1 / 32) * Math.sin(2 * mu)
+    + (21 * e1 * e1 / 16 - 55 * e1 * e1 * e1 * e1 / 32) * Math.sin(4 * mu)
+    + (151 * e1 * e1 * e1 / 96) * Math.sin(6 * mu)
+    + (1097 * e1 * e1 * e1 * e1 / 512) * Math.sin(8 * mu);
+  const sp = Math.sin(phi1), cp = Math.cos(phi1), tp = Math.tan(phi1);
+  const C1 = ep2 * cp * cp, T1 = tp * tp;
+  const N1 = a / Math.sqrt(1 - e2 * sp * sp);
+  const R1 = a * (1 - e2) / Math.pow(1 - e2 * sp * sp, 1.5);
+  const D = x0 / (N1 * p.k0), D2 = D * D, D3 = D2 * D, D4 = D2 * D2, D5 = D4 * D, D6 = D4 * D2;
+  const lat = phi1 - (N1 * tp / R1) * (D2 / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D4 / 24
+    + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D6 / 720);
+  const lon = lon0 + (D - (1 + 2 * T1 + C1) * D3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D5 / 120) / cp;
+  return [lon * DEG, lat * DEG];
+}
+function impProjectorFromPrj(prj){
+  if(!prj || !prj.projected) return null;
+  if(prj.webMerc){
+    const R = prj.a || 6378137;
+    return (x, y) => [x / R * DEG, (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * DEG];
+  }
+  if(prj.centralMeridian === null) throw new Error('无法从 .prj 识别中央经线等投影参数，请连同完整 .prj 导入，或先在 GIS 中转为 WGS84 经纬度');
+  const p = { a:prj.a, invF:prj.invF, k0:prj.k0 == null ? 1 : prj.k0, lat0:prj.lat0 == null ? 0 : prj.lat0,
+    centralMeridian:prj.centralMeridian, falseE:prj.falseE == null ? 500000 : prj.falseE, falseN:prj.falseN == null ? 0 : prj.falseN };
+  return (x, y) => impInvTransverseMercator(x, y, p);
+}
+function impConvertEntities(ents, convPt){
+  const out = [];
+  for(const f of ents){
+    if(f.kind === 'polygon'){
+      const rings = f.rings.map(r => r.map(p => convPt(p[0], p[1])));
+      if(rings[0] && rings[0].length >= 3) out.push({ kind:'polygon', rings, name:'' });
+    } else if(f.kind === 'line'){
+      const pts = f.pts.map(p => convPt(p[0], p[1]));
+      if(pts.length >= 2) out.push({ kind:'line', pts, name:'' });
+    } else out.push({ kind:'point', pts:f.pts.map(p => convPt(p[0], p[1])), name:'' });
+  }
+  return out;
+}
+/* DXF 坐标 → WGS84：经纬度直用 / 同名 .prj 反算 / 高斯-克吕格带号与中央经线联合识别 */
+function impDxfToLonLat(parsed, opts){
+  opts = opts || {};
+  const { ents, unitScale, insunits } = parsed;
+  const prj = opts.prj, prjConv = prj && prj.projected ? impProjectorFromPrj(prj) : null;
+  const UNIT_NAMES = { 0:'无单位', 1:'英寸', 2:'英尺', 4:'毫米', 5:'厘米', 6:'米', 7:'千米', 14:'分米' };
+  const sample = [], xs = [], ys = [];
+  for(const f of ents){
+    if(f.kind === 'point') continue;  // 点状注记不作坐标判据
+    const list = f.kind === 'polygon' ? f.rings[0] : f.pts;
+    const step = Math.max(1, Math.floor(list.length / 20));
+    for(let k = 0; k < list.length && sample.length < 4000; k += step){
+      sample.push(list[k]); xs.push(list[k][0]); ys.push(list[k][1]);
+    }
+  }
+  if(!sample.length) throw new Error('DXF 中仅有点状或无闭合面要素，请导入由闭合 LWPOLYLINE / POLYLINE / 首尾相接 LINE / CIRCLE 构成的区域边界');
+  const median = arr => { const a = arr.slice().sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
+  const mx = median(xs), my = median(ys);
+  const scales = [];
+  for(const s of [1, unitScale]) if(isFinite(s) && s > 0 && scales.indexOf(s) < 0) scales.push(s);
+  const inChina = (lon, lat) => isFinite(lon) && isFinite(lat) && lon > 73 && lon < 135.5 && lat > 15 && lat < 55.5;
+  const looksGeo = Math.abs(mx) <= 180 && Math.abs(my) <= 90
+    && Math.max(...xs) <= 180 && Math.min(...xs) >= -180 && Math.max(...ys) <= 90 && Math.min(...ys) >= -90;
+  if(!prjConv && looksGeo)
+    return { features:ents, notes:['DXF 坐标识别为 WGS84 经纬度'], projInfo:{ cm:null, estimated:false } };
+  if(prjConv){
+    let bestFit = null;
+    for(const ord of ['xy', 'yx']) for(const ms of scales){
+      let bad = 0;
+      for(const pt of sample){
+        const q = ord === 'yx' ? prjConv(pt[1] * ms, pt[0] * ms) : prjConv(pt[0] * ms, pt[1] * ms);
+        if(!inChina(q[0], q[1])) bad++;
+      }
+      const sc = bad * 100 + (ms === 1 ? 0 : 0.2) + (ord === 'xy' ? 0 : 0.0002);
+      if(!bestFit || sc < bestFit.sc) bestFit = { ord, ms, sc };
+    }
+    const { ord, ms } = bestFit;
+    const convPt = (x0, y0) => ord === 'yx' ? prjConv(y0 * ms, x0 * ms) : prjConv(x0 * ms, y0 * ms);
+    const unitNote = ms !== 1 ? '，绘图单位已换算为米'
+      : (unitScale !== 1 ? '（$INSUNITS 与坐标量级不符，已按米直接读取）' : '');
+    return { features:impConvertEntities(ents, convPt), crs:'wgs84',
+      notes:['已按同名 .prj 投影参数反算为 WGS84 经纬度（' + (ord === 'yx' ? 'X=北/Y=东' : 'X=东/Y=北') + unitNote + '）'],
+      projInfo:{ cm:prj.centralMeridian, estimated:false } };
+  }
+  const cmUser = (isFinite(opts.cmUser) && opts.cmUser >= 72 && opts.cmUser <= 136) ? opts.cmUser : null;
+  const refLon = (isFinite(opts.refLon) && opts.refLon > 70 && opts.refLon < 140) ? opts.refLon : 113.5767;
+  const refLat = (isFinite(opts.refLat) && opts.refLat > 10 && opts.refLat < 55) ? opts.refLat : 22.2707;
+  const guessCm = Math.min(135, Math.max(75, Math.round(refLon / 3) * 3));
+  const pGauss = cm => ({ a:6378137, invF:298.257222101, k0:1, lat0:0, centralMeridian:cm, falseE:500000, falseN:0 });
+  const cands = [], seen = new Set();
+  const add = c => { const k = [c.ord, c.ms, c.cm, c.strip].join('|'); if(!seen.has(k)){ seen.add(k); cands.push(c); } };
+  for(const ord of ['yx', 'xy']) for(const ms of scales){
+    const me = median(sample.map(pt => (ord === 'yx' ? pt[1] : pt[0]) * ms));
+    const mn = median(sample.map(pt => (ord === 'yx' ? pt[0] : pt[1]) * ms));
+    if(mn < 1000000 || mn > 6500000) continue;
+    if(me >= 10000000 && me < 60000000){
+      const zn = Math.floor(me / 1e6), strip = zn * 1e6;
+      const cms = [];
+      if(cmUser) cms.push(cmUser);
+      cms.push(zn * 3);
+      if(zn >= 13 && zn <= 23) cms.push(zn * 6 - 3);
+      for(const cm of cms) if(cm > 60 && cm < 150) add({ ord, ms, cm, strip, est:false });
+    } else if(me > -200000 && me < 1200000){
+      if(cmUser) add({ ord, ms, cm:cmUser, strip:0, est:false });
+      else for(let cm = 75; cm <= 135; cm += 3) add({ ord, ms, cm, strip:0, est:true });
+    }
+  }
+  let best = null, bestScore = Infinity;
+  for(const c of cands){
+    const p = pGauss(c.cm);
+    let offPen = 0, bad = 0, sx = 0, sy = 0, n = 0;
+    for(const pt of sample){
+      const x = (c.ord === 'yx' ? pt[1] : pt[0]) * c.ms - c.strip;
+      const y = (c.ord === 'yx' ? pt[0] : pt[1]) * c.ms;
+      const q = impInvTransverseMercator(x, y, p);
+      n++; offPen += Math.abs(x - 500000) / 100000;
+      if(!inChina(q[0], q[1])) bad++;
+      else { sx += q[0]; sy += q[1]; }
+    }
+    const cx = sx / Math.max(1, n - bad), cy = sy / Math.max(1, n - bad);
+    const dist = Math.hypot((cx - refLon) * Math.cos(refLat * RAD), cy - refLat);
+    const score = bad * 10000 + offPen / n + dist * 0.4 + (c.strip ? 0.01 : 0) + (c.ord === 'xy' ? 0 : 0.0002);
+    if(score < bestScore){ bestScore = score; best = c; }
+  }
+  if(!best || bestScore >= 5000)
+    throw new Error('DXF 为平面坐标（中位 X=' + mx.toFixed(1) + '，Y=' + my.toFixed(1)
+      + '），无法可靠反算为经纬度；请连同同名 .prj 一起导入，或在下方填写准确中央经线，或先在 CAD / GIS 中转为 WGS84');
+  const p = pGauss(best.cm);
+  const convPt = (x0, y0) => {
+    const x = (best.ord === 'yx' ? y0 : x0) * best.ms - best.strip;
+    const y = (best.ord === 'yx' ? x0 : y0) * best.ms;
+    return impInvTransverseMercator(x, y, p);
+  };
+  const unitTxt = best.ms !== 1 ? '绘图单位（' + (UNIT_NAMES[insunits] || ('$INSUNITS=' + insunits)) + '）已换算为米'
+    : (unitScale !== 1 ? '文件头声明单位为' + (UNIT_NAMES[insunits] || ('$INSUNITS=' + insunits)) + '，但坐标量级为米，已按米制读取' : '单位：米');
+  const notes = ['DXF 已按高斯-克吕格反算（中央经线 ' + best.cm + '°E，' + (best.ord === 'yx' ? 'X=北/Y=东' : 'X=东/Y=北')
+    + (best.strip ? '，已去除带号' : '') + '，' + unitTxt + '）'];
+  if(best.est && !cmUser) notes.push('中央经线为自动估算，如底图位置偏移可在下方输入准确值重算');
+  return { features:impConvertEntities(ents, convPt), crs:'wgs84', notes,
+    projInfo:{ cm:best.cm, estimated:best.est && !cmUser } };
+}
+/* GeoJSON / KML / KMZ / SHP 通用要素解析 */
+function impIsFinitePt(p){ return Array.isArray(p) && p.length >= 2 && isFinite(+p[0]) && isFinite(+p[1]); }
+function impGeoAddGeometry(g, out){
+  if(!g || !g.type) return;
+  const c = p => { if(!impIsFinitePt(p)) throw new Error('坐标格式有误：应为 [经度, 纬度]'); return [+p[0], +p[1]]; };
+  switch(g.type){
+    case 'Point': out.push({ kind:'point', pts:[c(g.coordinates)], name:'' }); break;
+    case 'MultiPoint': for(const p of g.coordinates || []) out.push({ kind:'point', pts:[c(p)], name:'' }); break;
+    case 'LineString': { const pts = (g.coordinates || []).map(c); if(pts.length >= 2) out.push({ kind:'line', pts, name:'' }); break; }
+    case 'MultiLineString': for(const l of g.coordinates || []){ const pts = l.map(c); if(pts.length >= 2) out.push({ kind:'line', pts, name:'' }); } break;
+    case 'Polygon': {
+      const rings = (g.coordinates || []).filter(r => Array.isArray(r) && r.length >= 3).map(r => r.map(c));
+      if(rings.length) out.push({ kind:'polygon', rings, name:'' }); break;
+    }
+    case 'MultiPolygon': for(const po of g.coordinates || []){
+      const rings = (po || []).filter(r => Array.isArray(r) && r.length >= 3).map(r => r.map(c));
+      if(rings.length) out.push({ kind:'polygon', rings, name:'' });
+    } break;
+    case 'GeometryCollection': for(const sub of g.geometries || []) impGeoAddGeometry(sub, out); break;
+  }
+}
+function impParseGeoJSON(text){
+  let obj;
+  try{ obj = JSON.parse(String(text || '').replace(/^\uFEFF/, '')); }
+  catch(e){ throw new Error('GeoJSON 解析失败：不是有效的 JSON 文本'); }
+  const out = [], push = f => { if(f) impGeoAddGeometry(f.geometry || f, out); };
+  if(obj && obj.type === 'FeatureCollection' && Array.isArray(obj.features)) obj.features.forEach(push);
+  else if(obj && obj.type === 'Feature') push(obj);
+  else if(Array.isArray(obj)) obj.forEach(push);
+  else if(obj && obj.type === 'Topology') throw new Error('暂不支持 TopoJSON，请导出为标准 GeoJSON');
+  else if(obj && obj.type && (obj.coordinates || obj.geometries)) impGeoAddGeometry(obj, out);
+  else throw new Error('不是有效的 GeoJSON 数据');
+  if(!out.length) throw new Error('GeoJSON 中没有可用的点、线、面要素');
+  return { features:out };
+}
+function impKmlCoordList(s){
+  const pts = [];
+  String(s || '').trim().split(/\s+/).forEach(tuple => {
+    if(!tuple) return;
+    const a = tuple.split(',');
+    if(a.length >= 2){ const x = parseFloat(a[0]), y = parseFloat(a[1]); if(isFinite(x) && isFinite(y)) pts.push([x, y]); }
+  });
+  return pts;
+}
+function impKmlFirstCoords(el){
+  const all = el.getElementsByTagName('*');
+  for(let k = 0; k < all.length; k++) if(all[k].localName === 'coordinates') return impKmlCoordList(all[k].textContent);
+  return [];
+}
+function impWalkKml(el, out){
+  const ln = el.localName;
+  if(ln === 'Point'){ const c = impKmlFirstCoords(el); if(c.length) out.push({ kind:'point', pts:[c[0]], name:'' }); }
+  else if(ln === 'LineString' || ln === 'LinearRing'){ const c = impKmlFirstCoords(el); if(c.length >= 2) out.push({ kind:'line', pts:c, name:'' }); }
+  else if(ln === 'Polygon'){
+    const rings = [];
+    for(let k = 0; k < el.children.length; k++){
+      const ch = el.children[k];
+      if(ch.localName === 'outerBoundaryIs' || ch.localName === 'innerBoundaryIs'){
+        const c = impKmlFirstCoords(ch); if(c.length >= 3) rings.push(c);
+      }
+    }
+    if(!rings.length){ const c = impKmlFirstCoords(el); if(c.length >= 3) rings.push(c); }
+    if(rings.length) out.push({ kind:'polygon', rings, name:'' });
+  }
+  else if(ln === 'MultiGeometry'){ for(let k = 0; k < el.children.length; k++) impWalkKml(el.children[k], out); }
+}
+function impParseKML(text){
+  const doc = new DOMParser().parseFromString(String(text || ''), 'application/xml');
+  if(!doc || !doc.documentElement || doc.documentElement.nodeName === 'parsererror' || doc.getElementsByTagName('parsererror').length)
+    throw new Error('KML 解析失败：文件不是有效的 KML/XML');
+  const all = doc.getElementsByTagName('*'), out = [];
+  for(let k = 0; k < all.length; k++){
+    const el = all[k];
+    if(el.localName === 'Placemark')
+      for(let c = 0; c < el.children.length; c++){
+        const ch = el.children[c];
+        if(['Point', 'LineString', 'Polygon', 'MultiGeometry'].indexOf(ch.localName) >= 0) impWalkKml(ch, out);
+      }
+  }
+  if(!out.length){
+    for(let k = 0; k < all.length; k++) if(['Polygon', 'LineString', 'Point'].indexOf(all[k].localName) >= 0) impWalkKml(all[k], out);
+  }
+  if(!out.length) throw new Error('KML 中没有可用的点、线、面要素');
+  return { features:out };
+}
+async function impParseKmzBuffer(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for(let k = u8.length - 22; k >= Math.max(0, u8.length - 65557); k--){
+    if(dv.getUint32(k, true) === 0x06054b50){ eocd = k; break; }
+  }
+  if(eocd < 0) throw new Error('KMZ 文件损坏：未找到 ZIP 目录');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = [], td = new TextDecoder('utf-8');
+  for(let k = 0; k < count; k++){
+    if(off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+    const nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = td.decode(u8.subarray(off + 46, off + 46 + nlen));
+    entries.push({ name, method, csize, lho });
+    off += 46 + nlen + elen + clen;
+  }
+  const e = entries.find(x => /(^|\/)doc\.kml$/i.test(x.name)) || entries.find(x => /\.kml$/i.test(x.name));
+  if(!e) throw new Error('KMZ 中没有找到 KML 文档（doc.kml）');
+  if(e.method !== 0 && e.method !== 8) throw new Error('KMZ 内的 KML 使用了不支持的 ZIP 压缩方式');
+  if(e.lho + 30 > u8.length) throw new Error('KMZ 文件不完整');
+  const ln = dv.getUint16(e.lho + 26, true), le = dv.getUint16(e.lho + 28, true);
+  const ds = e.lho + 30 + ln + le;
+  let data = u8.subarray(ds, ds + e.csize);
+  if(e.method === 8){
+    if(typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压 KMZ，请升级浏览器或另存为 KML');
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    data = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return impParseKML(impDecodeText(data));
+}
+function impDecodeDbfField(sub){
+  let end = sub.length;
+  while(end > 0 && (sub[end - 1] === 0 || sub[end - 1] === 0x20)) end--;
+  const b = sub.subarray(0, end);
+  if(!b.length) return '';
+  try{ return new TextDecoder('utf-8', { fatal:true }).decode(b); }
+  catch(e){ try{ return new TextDecoder('gb18030').decode(b); } catch(e2){ return new TextDecoder('utf-8').decode(b); } }
+}
+function impParseDbfNames(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  if(u8.length < 32) return [];
+  const nRec = dv.getUint32(4, true), hdrLen = dv.getUint16(8, true), recLen = dv.getUint16(10, true);
+  const fields = [];
+  for(let off = 32; off + 32 <= hdrLen; off += 32){
+    if(u8[off] === 0x0D) break;
+    let name = '';
+    for(let k = 0; k < 11; k++){ const ch = u8[off + k]; if(!ch) break; name += String.fromCharCode(ch); }
+    fields.push({ name:name.trim(), type:String.fromCharCode(u8[off + 11]), len:u8[off + 16] });
+  }
+  let pos = 1;
+  for(const f of fields){ f.pos = pos; pos += f.len; }
+  const nf = fields.find(f => /^(name|mc|xmmc|dkmc|mcname|名称|项目|项目名称|title|label|标注)$/i.test(f.name))
+    || fields.find(f => f.type === 'C' && /name|名称|名|项目|mc/i.test(f.name));
+  const names = [];
+  for(let k = 0; k < nRec; k++){
+    const base = hdrLen + k * recLen;
+    if(base + recLen > u8.length) break;
+    if(u8[base] === 0x2A){ names.push(''); continue; }
+    names.push(nf ? impDecodeDbfField(u8.subarray(base + nf.pos, base + nf.pos + nf.len)).trim() : '');
+  }
+  return names;
+}
+function impParseShp(buf, prj){
+  const dv = new DataView(buf);
+  if(buf.byteLength < 100) throw new Error('SHP 文件不完整');
+  if(dv.getInt32(0, false) !== 9994) throw new Error('不是有效的 Shapefile（.shp）文件');
+  const lenWords = dv.getInt32(24, false), end = Math.min(buf.byteLength, lenWords * 2);
+  const isProj = !!(prj && prj.projected);
+  const webMerc = isProj && prj.webMerc;
+  let projP = null;
+  if(isProj && !webMerc){
+    if(prj.centralMeridian === null) throw new Error('无法从 .prj 识别中央经线等投影参数，请先在 GIS 中转为 WGS84 经纬度');
+    projP = { a:prj.a, invF:prj.invF, k0:prj.k0 === null ? 1 : prj.k0, lat0:prj.lat0 === null ? 0 : prj.lat0,
+      centralMeridian:prj.centralMeridian, falseE:prj.falseE === null ? 500000 : prj.falseE, falseN:prj.falseN === null ? 0 : prj.falseN };
+  }
+  if(!isProj){
+    const hx = dv.getFloat64(36, true), hy = dv.getFloat64(44, true);
+    if(!isFinite(hx) || !isFinite(hy) || Math.abs(hx) > 180 || Math.abs(hy) > 90)
+      throw new Error('SHP 坐标为投影坐标但未找到同名 .prj，请连同 .prj 一起导入，或先在 GIS 中转为 WGS84 经纬度');
+  }
+  const mercR = prj && prj.a ? prj.a : 6378137;
+  const cvt = webMerc
+    ? (x, y) => [x / mercR * DEG, (2 * Math.atan(Math.exp(y / mercR)) - Math.PI / 2) * DEG]
+    : (isProj ? (x, y) => impInvTransverseMercator(x, y, projP) : (x, y) => [x, y]);
+  const out = [];
+  let off = 100;
+  while(off + 8 <= end){
+    const contentWords = dv.getInt32(off + 4, false);
+    if(contentWords < 2) break;
+    const len = contentWords * 2, c0 = off + 8;
+    if(c0 + len > end) break;
+    const shape = dv.getInt32(c0, true);
+    if(shape === 1 || shape === 11 || shape === 21){
+      out.push({ kind:'point', pts:[cvt(dv.getFloat64(c0 + 4, true), dv.getFloat64(c0 + 12, true))], name:'' });
+    } else if(shape === 8 || shape === 18 || shape === 28){
+      const np = dv.getInt32(c0 + 36, true);
+      for(let k = 0; k < np; k++) out.push({ kind:'point', pts:[cvt(dv.getFloat64(c0 + 40 + k * 16, true), dv.getFloat64(c0 + 48 + k * 16, true))], name:'' });
+    } else if(shape === 3 || shape === 13 || shape === 23 || shape === 5 || shape === 15 || shape === 25){
+      const np = dv.getInt32(c0 + 36, true), npt = dv.getInt32(c0 + 40, true);
+      if(np < 1 || np > 100000 || npt < 2 || npt > 1000000) throw new Error('SHP 记录点数异常，文件可能损坏');
+      const parts = [];
+      for(let k = 0; k < np; k++) parts.push(dv.getInt32(c0 + 44 + k * 4, true));
+      const p0 = c0 + 44 + np * 4, isPoly = (shape === 5 || shape === 15 || shape === 25);
+      for(let pi = 0; pi < np; pi++){
+        const s = parts[pi], e = pi + 1 < np ? parts[pi + 1] : npt;
+        if(s < 0 || e > npt || e - s < (isPoly ? 3 : 2)) continue;
+        const pts = [];
+        for(let k = s; k < e; k++) pts.push(cvt(dv.getFloat64(p0 + k * 16, true), dv.getFloat64(p0 + k * 16 + 8, true)));
+        if(isPoly) out.push({ kind:'polygon', rings:[pts], name:'' });
+        else out.push({ kind:'line', pts, name:'' });
+      }
+    }
+    off = c0 + len;
+  }
+  if(!out.length) throw new Error('SHP 中没有可用的点、线、面要素');
+  return { features:out, projected:isProj };
+}
+function impCanonicalizeFeatures(raw){
+  const feats = [], bbox = [Infinity, Infinity, -Infinity, -Infinity];
+  const add = p => {
+    const x = +p[0], y = +p[1];
+    if(!isFinite(x) || !isFinite(y) || Math.abs(x) > 180 || Math.abs(y) > 90)
+      throw new Error('坐标超出经纬度范围（±180° / ±90°），请确认已转换为 WGS84 或提供同名 .prj');
+    bbox[0] = Math.min(bbox[0], x); bbox[1] = Math.min(bbox[1], y);
+    bbox[2] = Math.max(bbox[2], x); bbox[3] = Math.max(bbox[3], y);
+    return [x, y];
+  };
+  for(const rf of raw){
+    if(rf.kind === 'polygon'){
+      const rings = rf.rings.map(r => r.map(add)).filter(r => r.length >= 3);
+      if(rings.length) feats.push({ kind:'polygon', rings });
+    } else if(rf.kind === 'line'){
+      const pts = rf.pts.map(add);
+      if(pts.length >= 2) feats.push({ kind:'line', pts });
+    } else if(rf.kind === 'point'){
+      const pts = rf.pts.map(add);
+      if(pts.length) feats.push({ kind:'point', pts });
+    }
+  }
+  if(!feats.length) throw new Error('没有可用的点、线、面要素');
+  return { features:feats, bbox };
+}
+function impFeaturesToGeoJSON(features){
+  return { type:'FeatureCollection', features:features.map(f => ({
+    type:'Feature', properties:{},
+    geometry: f.kind === 'polygon' ? { type:'Polygon', coordinates:f.rings }
+      : f.kind === 'line' ? { type:'LineString', coordinates:f.pts }
+      : { type:'Point', coordinates:f.pts[0] }
+  })) };
+}
+function impRegionCenter(){
+  const b = S.region && S.region.bbox;
+  if(b && b.minLon >= -180 && b.maxLon <= 180 && b.minLat >= -90 && b.maxLat <= 90)
+    return { lon:(b.minLon + b.maxLon) / 2, lat:(b.minLat + b.maxLat) / 2 };
+  return { lon:113.5767, lat:22.2707 };
+}
+function impApplyAoi(gj, name, sourceLabel, notes){
+  const rings = collectRings(gj), bb = bboxOfRings(rings);
+  if(!rings.length || !bb) throw new Error('未找到有效的闭合面要素（Polygon / MultiPolygon）');
+  const clean = String(name || '导入区域').trim().slice(0, 48);
+  S.region = { name:clean, adcode:'', rings, bbox:bb, isAOI:true, source:sourceLabel || ('用户导入区域数据（' + clean + '）') };
+  S.view = { zoom:1, offX:0, offY:0 };
+  $('#curPlace').textContent = clean;
+  $('#inpTitle').value = clean + '周边地震分布图';
+  $('#inpSub').value = '目标区域：' + clean + ' · 周边 ' + S.bufferKm + ' km · 边界：用户导入';
+  syncCfgFromInputs(); renderStats(); requestRender();
+  const extra = notes && notes.length ? ' · ' + notes.join('；') : '';
+  impSetAoiStatus('已导入「' + clean + '」：' + (gj.features ? gj.features.length : 0) + ' 个面、' + rings.length + ' 个环' + extra, 'ok');
+  toast('已导入区域「' + clean + '」（' + rings.length + ' 个环）');
+}
+async function impReimportDxf(){
+  if(!impLastDxf) return;
+  try{
+    const cmRaw = parseFloat($('#inpDxfCm').value);
+    const cm = isFinite(cmRaw) && cmRaw >= 72 && cmRaw <= 136 ? cmRaw : null;
+    const ref = impRegionCenter();
+    const conv = impDxfToLonLat(impLastDxf.parsed, { prj:impLastDxf.prj, refLon:ref.lon, refLat:ref.lat, cmUser:cm });
+    const n = impCanonicalizeFeatures(conv.features);
+    const polys = n.features.filter(f => f.kind === 'polygon');
+    if(!polys.length) throw new Error('未识别到闭合面状边界');
+    impApplyAoi(impFeaturesToGeoJSON(polys), impLastDxf.base, '用户导入 DXF 区域（' + impLastDxf.base + '）', conv.notes);
+  }catch(err){
+    impSetAoiStatus('DXF 重算失败：' + err.message, 'err');
+    toast('DXF 重算失败：' + err.message, 'err');
+  }
+}
+async function readImportFile(fileArg, kind){
+  const files = Array.isArray(fileArg) ? fileArg.filter(Boolean) : (fileArg ? [fileArg] : []);
+  if(!files.length) return;
+  if(kind === 'cat'){
+    try{
+      const text = await files[0].text();
+      const list = parseCatFile(text, files[0].name);
+      if(!list.length) throw new Error('未解析到有效地震记录（需含经度、纬度、震级）');
+      S.quakes = list; S.catalogLabel = '导入目录：' + files[0].name;
+      renderStats(); requestRender(); toast('已导入 ' + list.length + ' 条地震记录（本地处理，未上传）');
+    }catch(err){ toast('导入失败：' + err.message, 'err'); }
+    return;
+  }
+  impLastDxf = null;
+  $('#dxfOpts').hidden = true;
+  impSetAoiStatus('正在解析 ' + files[0].name + ' …');
+  try{
+    const findSide = (ext, base) => files.find(f => impExt(f.name) === ext && impBase(f.name).toLowerCase() === base.toLowerCase());
+    const shp = files.find(f => impExt(f.name) === 'shp');
+    const main = shp || files.find(f => ['dbf', 'prj', 'cpg', 'shx', 'fix', 'xml'].indexOf(impExt(f.name)) < 0);
+    if(!main) throw new Error('请至少选择一个主区域文件（.geojson / .kml / .kmz / .dxf / .shp）');
+    const ext = impExt(main.name), buf = await main.arrayBuffer(), base = impBase(main.name);
+    const prjFile = findSide('prj', base), prjTxt = prjFile ? impDecodeText(await prjFile.arrayBuffer()) : '';
+    const prj = prjTxt ? impParsePrj(prjTxt) : null;
+    const validPolys = raw => {
+      const n = impCanonicalizeFeatures(raw);
+      const polys = n.features.filter(f => f.kind === 'polygon');
+      if(!polys.length) throw new Error('未识别到闭合面状边界，请导入 Polygon / 闭合 LWPOLYLINE / 首尾相接的 LINE 或面状 SHP');
+      return impFeaturesToGeoJSON(polys);
+    };
+    let gj, notes = [], sourceLabel = '用户导入区域数据（' + base + '）';
+    if(ext === 'shp'){
+      const parsed = impParseShp(buf, prj);
+      if(prjTxt && parsed.projected) notes.push('已按同名 .prj 将投影坐标反算为 WGS84');
+      gj = validPolys(parsed.features);
+    }else if(ext === 'dxf'){
+      const parsed = impParseDxfEntities(impDecodeDxfBuffer(buf));
+      impLastDxf = { parsed, prj, base };
+      const ref = impRegionCenter();
+      const conv = impDxfToLonLat(parsed, { prj, refLon:ref.lon, refLat:ref.lat });
+      gj = validPolys(conv.features);
+      notes = conv.notes.slice();
+      $('#dxfOpts').hidden = false;
+      $('#inpDxfCm').dataset.estimated = conv.projInfo && conv.projInfo.estimated ? '1' : '';
+      $('#inpDxfCm').value = conv.projInfo && conv.projInfo.cm != null ? String(conv.projInfo.cm) : '';
+      sourceLabel = '用户导入 DXF 区域（' + base + '）';
+    }else if(ext === 'kmz'){
+      gj = validPolys((await impParseKmzBuffer(buf)).features);
+      notes.push('已解压 KMZ 内 doc.kml');
+    }else if(ext === 'kml'){
+      gj = validPolys(impParseKML(impDecodeText(buf)).features);
+    }else if(ext === 'geojson' || ext === 'json'){
+      const t = impDecodeText(buf).replace(/^\uFEFF/, '').trim();
+      const raw = t.charAt(0) === '<' ? impParseKML(t) : impParseGeoJSON(t);
+      gj = validPolys(raw.features);
+    }else{
+      throw new Error('不支持 .' + ext + ' 文件，请导入 GeoJSON / KML / KMZ / SHP / DXF 区域边界');
+    }
+    impApplyAoi(gj, base, sourceLabel, notes);
+  }catch(err){
+    impSetAoiStatus('导入失败：' + err.message, 'err');
+    toast('导入失败：' + err.message, 'err');
+  }
+}
+
 function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
 function exportCsv(){
   if(!S.quakes.length){toast('当前无地震数据','warn');return;}
@@ -1206,12 +1929,19 @@ async function exportPng(copy){
 /* ---------------- 事件绑定 ---------------- */
 function bindDrop(dropId,inputId,kind){
   const d=$(dropId),f=$(inputId);
+  const take=list=>{if(!list||!list.length)return;readImportFile(kind==='aoi'?Array.from(list):[list[0]],kind);};
   d.addEventListener('click',()=>f.click());
-  f.addEventListener('change',()=>{if(f.files[0])readImportFile(f.files[0],kind);f.value='';});
+  f.addEventListener('change',()=>{take(f.files);f.value='';});
   d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});
   d.addEventListener('dragleave',()=>d.classList.remove('over'));
-  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');if(e.dataTransfer.files[0])readImportFile(e.dataTransfer.files[0],kind);});
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');take(e.dataTransfer.files);});
 }
+let impDxfTimer=null;
+$('#inpDxfCm').addEventListener('input',()=>{
+  $('#inpDxfCm').dataset.estimated='';
+  clearTimeout(impDxfTimer);
+  impDxfTimer=setTimeout(impReimportDxf,350);
+});
 function bindAll(){
   $('#btnLoadPlace').addEventListener('click',()=>loadPlace($('#inpPlace').value));
   $('#inpPlace').addEventListener('keydown',e=>{if(e.key==='Enter')loadPlace($('#inpPlace').value);});
