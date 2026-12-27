@@ -1689,8 +1689,6 @@ function drawGraticule(ctx,info,part){
       for(let lat=Math.ceil(ext.minLat/step)*step;lat<=ext.maxLat;lat+=step){const y=info.toPx(0,lat)[1];ctx.beginPath();ctx.moveTo(plot.x,y);ctx.lineTo(plot.x+plot.w,y);ctx.stroke();}}
     ctx.restore();return;
   }
-  ctx.strokeStyle='#243a30';ctx.lineWidth=Math.max(1,mm(.38));ctx.strokeRect(frame.x,frame.y,frame.w,frame.h);
-  ctx.lineWidth=Math.max(1,mm(.18));ctx.strokeRect(plot.x,plot.y,plot.w,plot.h);
   ctx.font='400 '+fs+'px '+FONT;ctx.fillStyle='#3e554a';ctx.strokeStyle='#3e554a';
   const deg=d=>(Math.round(d*1000)/1000)+'°';
   for(let lon=Math.ceil(ext.minLon/step)*step;lon<=ext.maxLon;lon+=step){
@@ -1708,6 +1706,12 @@ function drawGraticule(ctx,info,part){
   ctx.restore();
 }
 function innerOf(info){return info.plot.x-info.frame.x;}
+// 图廓外框线/内框线：属于整饰，始终绘制，不随「经纬网」图层开关消失
+function drawFrame(ctx,info){
+  const {mm,frame,plot}=info;
+  ctx.save();ctx.strokeStyle='#243a30';ctx.lineWidth=Math.max(1,mm(.38));ctx.strokeRect(frame.x,frame.y,frame.w,frame.h);
+  ctx.lineWidth=Math.max(1,mm(.18));ctx.strokeRect(plot.x,plot.y,plot.w,plot.h);ctx.restore();
+}
 const TILE_CACHE=new Map();
 let basemapWarned=false;
 function tileUrl(x,y,z,tk){return 'https://t'+((x+y)%8)+'.tianditu.gov.cn/DataServer?T=img_w&x='+x+'&y='+y+'&l='+z+'&tk='+encodeURIComponent(tk);}
@@ -1841,7 +1845,8 @@ function renderMap(canvas){
     ctx.restore();
   }
   ctx.restore(); // end plot clip
-  // 图廓、经纬度刻度与网格标注（置于图廓边栏，不被图面裁切）
+  // 图廓外框始终保留；经纬网刻度与标注受图层开关控制（置于图廓边栏，不被图面裁切）
+  drawFrame(ctx,info);
   if(layerById('grat').visible)drawGraticule(ctx,info,'frame');
   drawDecorations(ctx,info,true);
   ctx.restore();
@@ -1976,8 +1981,15 @@ function bindAll(){
   $('#btnSetDefault').addEventListener('click',()=>{savePrefs({defaultPlace:S.region.name});toast('已将「'+S.region.name+'」设为默认地区');});
   // 画布拖拽与滚轮
   let drag=null;
-  previewCanvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:S.view.offX||0,oy:S.view.offY||0};previewCanvas.classList.add('dragging');previewCanvas.setPointerCapture(e.pointerId);});
-  previewCanvas.addEventListener('pointermove',e=>{if(!drag)return;const sc=previewCanvas.width/(S.cfg.widthIn*25.4);S.view.offX=drag.ox-(e.clientX-drag.x)*sc;S.view.offY=drag.oy-(e.clientY-drag.y)*sc;requestRender();});
+  previewCanvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:S.view.offX||0,oy:S.view.offY||0,mpp:computeView(previewCanvas).mpp};previewCanvas.classList.add('dragging');previewCanvas.setPointerCapture(e.pointerId);});
+  previewCanvas.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const r=previewCanvas.getBoundingClientRect(),ratio=previewCanvas.width/(r.width||1);
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    // off 单位为米：CSS 像素位移 -> canvas 像素 -> 米；方向与鼠标一致（内容跟随光标）
+    S.view.offX=drag.ox-dx*ratio*drag.mpp;
+    S.view.offY=drag.oy-dy*ratio*drag.mpp;
+    requestRender();});
   const endDrag=()=>{drag=null;previewCanvas.classList.remove('dragging');};
   previewCanvas.addEventListener('pointerup',endDrag);previewCanvas.addEventListener('pointercancel',endDrag);
   previewCanvas.addEventListener('wheel',e=>{e.preventDefault();S.view.zoom=clamp((S.view.zoom||1)*(e.deltaY<0?1.12:1/1.12),.3,12);requestRender();},{passive:false});
