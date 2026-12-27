@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地震分布图出图交互式界面 · 山边拾记</title>
+<style>
+:root{
+  --bg:#eeece6; --paper:#faf9f5; --surface:#f3f1eb; --ink:#202a25; --ink2:#52605a;
+  --muted:#7c8881; --line:#d5d7cf; --line2:#e6e6df;
+  --accent:#1f4a3a; --accent-hover:#173b2d; --red:#a33a30;
+  --sheet-shadow:0 2px 12px rgba(24,34,28,.08);
+  --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.6;line-break:strict}
+button,input,select{font-family:inherit;font-size:12px;color:var(--ink);line-height:1.5}
+button{cursor:pointer}
+header.top{position:sticky;top:0;z-index:30;background:var(--paper);padding:12px 24px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+header.top h1{margin:0;font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;text-wrap:balance}
+header.top h1 .mark{width:24px;height:24px;border:1px solid var(--accent);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+header.top .sub{color:var(--ink2);font-size:12px}
+header.top .badges{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+main.wrap{max-width:1660px;margin:0 auto;padding:20px 24px 32px;display:grid;grid-template-columns:336px minmax(0,1fr);gap:20px;align-items:start}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+details.sec,.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+details.sec>summary{list-style:none;cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ink);user-select:none;border-bottom:1px solid transparent}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec[open]>summary{border-bottom-color:var(--line2)}
+details.sec>summary .num{font-size:11px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;min-width:20px}
+details.sec>summary .arrow{margin-left:auto;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .16s ease-out}
+details.sec[open]>summary .arrow{transform:rotate(45deg)}
+.sec-body{padding:16px}
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.field label,.field>span.lbl{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px;font-weight:500}
+.row{display:flex;gap:8px;align-items:center}
+.row>input[type=text],.row>select{flex:1;min-width:0}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;outline:none}
+input[type=text]:focus,input[type=number]:focus,input[type=date]:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(31,74,58,.12)}
+input[type=color]{width:32px;height:28px;padding:2px;border:1px solid var(--line);border-radius:4px;background:#fff}
+input[type=checkbox]{accent-color:var(--accent);margin:0 8px 0 0;vertical-align:middle}
+input[type=range]{accent-color:var(--accent);width:100%}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 12px;font-weight:500;white-space:nowrap;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.drop{border:1px dashed var(--line);border-radius:8px;padding:12px;text-align:center;background:var(--surface);color:var(--ink2);cursor:pointer;transition:border-color .15s ease-out,background-color .15s ease-out}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--paper)}
+.drop .big{font-size:12px;font-weight:700;color:var(--ink)}
+.drop .small{font-size:12px;color:var(--muted);margin-top:4px}
+.hint{font-size:12px;color:var(--muted);line-height:1.6}
+.hint a{color:var(--accent);text-decoration:none}
+.hint a:hover{text-decoration:underline}
+.hint code{font-family:Consolas,monospace;font-size:11px;background:var(--surface);padding:1px 4px;border-radius:4px;word-break:break-all}
+.hint.amber{color:var(--muted);background:var(--surface);border-left:2px solid var(--line);border-radius:0 4px 4px 0;padding:8px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.stat div{background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:8px;font-size:12px;color:var(--muted)}
+.stat div b{display:block;color:var(--ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
+.layer-list{display:flex;flex-direction:column;gap:4px}
+.layer-item{border:1px solid var(--line2);border-radius:8px;padding:8px;background:var(--paper);display:flex;align-items:center;gap:8px}
+.layer-item .nm{flex:1;min-width:0;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer-item .sw{width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.2);flex:none}
+.layer-item input[type=range]{width:48px}
+.layer-item input[type=color]{width:28px;height:24px}
+.chip{font-size:12px;color:var(--ink2)}
+.chip.pos{color:var(--accent);font-weight:500}
+.stage{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px 16px}
+.stage-head h2{margin:0;font-size:16px;font-weight:700}
+.stage-head .pos-tips{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+.viewport{padding:16px;background:var(--surface);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);display:flex;justify-content:center;align-items:flex-start;min-height:260px;overflow:hidden}
+#previewCanvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:var(--sheet-shadow);touch-action:none;cursor:grab}
+#previewCanvas.dragging{cursor:grabbing}
+.map-toolbar{display:flex;align-items:center;gap:8px;padding:8px 16px;flex-wrap:wrap;border-bottom:1px solid var(--line2);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.map-toolbar .sp{margin-left:auto}
+.map-toolbar button{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:2px 8px;font-weight:500;color:var(--ink)}
+.map-toolbar button:hover{border-color:var(--accent);color:var(--accent)}
+.export-bar{border-top:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper)}
+.export-bar .title{font-weight:700;font-size:13px;white-space:nowrap}
+.export-bar .eb-group{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--ink2)}
+.export-bar .eb-group input[type=number]{width:68px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.export-bar .eb-group select{width:84px;padding:4px 8px}
+.export-bar .sep{width:1px;height:20px;background:var(--line)}
+.export-bar .actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dpiPreview{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.status{padding:8px 16px;font-size:12px;color:var(--muted);border-top:1px solid var(--line2);display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.status .ok{color:var(--accent);font-weight:500}
+.status .bad{color:var(--red);font-weight:500}
+.check-panel>summary{cursor:pointer;padding:12px 16px;font-weight:700;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
+.check-panel>summary::-webkit-details-marker{display:none}
+.check-panel .ck-body{padding:0 16px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+.ck-item{border-top:1px solid var(--line2);padding:12px 0;font-size:12px}
+.ck-item b{color:var(--ink);display:block;margin-bottom:4px;font-weight:700}
+.ck-item span{color:var(--ink2)}
+.refbox{grid-column:1/-1;margin-top:8px;padding:12px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--ink2)}
+.refbox a{color:var(--accent);text-decoration:none}
+.refbox a:hover{text-decoration:underline}
+.refbox h4{margin:0 0 8px;color:var(--ink);font-size:13px;font-weight:700}
+.refbox p{margin:4px 0}
+.brand-card{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px 24px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap}
+.brand-card .b-intro{display:flex;align-items:center;gap:12px;max-width:460px}
+.brand-card img.avatar{width:56px;height:56px;border-radius:8px;border:1px solid var(--line);object-fit:cover;flex:none}
+.brand-card h3{margin:0 0 4px;font-size:16px;font-weight:700}
+.brand-card p{margin:0;font-size:12px;color:var(--ink2)}
+.brand-card .b-qr{display:flex;align-items:center;gap:12px;border-left:1px solid var(--line);padding-left:24px}
+.brand-card img.qr{width:88px;height:88px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:2px}
+.brand-card .qr-tip{font-size:12px;color:var(--muted)}
+#toastWrap{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--ink);color:#fff;border-left:2px solid var(--accent);border-radius:4px;padding:8px 16px;font-size:12px;max-width:380px;animation:fade .16s ease-out}
+.toast.warn{border-left-color:var(--muted)}
+.toast.err{border-left-color:var(--red)}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#busy{position:fixed;inset:0;background:rgba(24,34,28,.36);z-index:70;display:none;align-items:center;justify-content:center}
+#busy.show{display:flex}
+#busy .box{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px 24px;font-weight:500}
+@media(max-width:1080px){main.wrap{grid-template-columns:1fr;padding:16px;gap:16px}.side{order:2}.stage{order:1}.check-panel .ck-body{grid-template-columns:1fr}.brand-card .b-qr{border-left:none;padding-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1><span class="mark">Eq</span>地震分布图出图交互式界面</h1>
+  <span class="sub">区域范围 · 多源目录 · 三要素整饰 · 300 ppi 出图</span>
+  <div class="badges"><span class="badge">默认 300 ppi</span><span class="badge">天地图 2025 国标矢量 · GS(2024)0650</span></div>
+</header>
+
+<main class="wrap">
+  <!-- ================= 左侧控制栏 ================= -->
+  <div class="side">
+    <details class="sec" open>
+      <summary><span class="num">01</span>区域与周边范围<span class="arrow"></span></summary>
+      <div class="sec-body">
+        <div class="field">
+          <label for="inpPlace">目标行政区（地名或 6 位 adcode）</label>
+          <div class="row">
+            <input id="inpPlace" type="text" value="珠海市" placeholder="如：珠海市 / 440400">
+            <button class="btn" id="btnLoadPlace">加载边界</button>
+          </div>
+          <div class="hint" style="margin-top:4px">默认「珠海市」；重新选择后自动记忆到本机，下次打开沿用。支持「设为默认地区」。</div>
+        </div>
+        <div class="field">
+          <label for="selBoundarySrc">行政区边界数据源</label>
+          <select id="selBoundarySrc">
+            <option value="tdt" selected>天地图 2025 国家标准矢量（GS(2024)0650，优先）</option>
+            <option value="datav">DataV GeoAtlas（备源，GCJ-02，仅供学习交流）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>导入自定义区域数据（GeoJSON / KML 面要素）</label>
+          <div class="drop" id="dropAOI">
+            <div class="big">选择或拖入区域文件</div>
+            <div class="small">.geojson / .json / .kml · 仅本地解析，不上传</div>
+          </div>
+          <input type="file" id="fileAOI" accept=".geojson,.json,.kml" hidden>
+        </div>
+        <div class="field">
+          <label for="rngBuffer">周边扩展范围 <b id="vBuffer">150</b> km</label>
+          <input id="rngBuffer" type="range" min="0" max="1000" step="10" value="150">
+          <div class="two" style="margin-top:6px">
+            <input id="inpBuffer" type="number" min="0" max="2000" step="10" value="150">
+            <button class="btn sm" id="btnResetView">重置视图</button>
+          </div>
+          <div class="hint" style="margin-top:4px">成图范围 = 目标区域外包框向四周扩展该距离；在线检索也按此范围取数。</div>
+        </div>
+        <div class="field">
+          <label for="inpTk">天地图影像底图 token（可选，自备）</label>
+          <input id="inpTk" type="text" placeholder="请在 tianditu.gov.cn 自行申请浏览器端 token">
+          <div class="hint amber" style="margin-top:4px">不内置任何可用密钥；矢量底图无需 token。影像底图须具备跨域许可方可导出，否则自动跳过。</div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary><span class="num">02</span>地震目录数据<span class="arrow"></span></summary>
+      <div class="sec-body">
+        <div class="field">
+          <label for="selSrc">在线目录来源</label>
+          <select id="selSrc">
+            <option value="all" selected>四源合并（USGS / EMSC / GEOFON / CENC）</option>
+            <option value="usgs">USGS 全球 FDSN（历史长、M4.5+ 较全）</option>
+            <option value="emsc">EMSC 欧洲台网（区域 M3.5+ 较全）</option>
+            <option value="gfz">GEOFON / GFZ（独立目录）</option>
+            <option value="cenc">CENC 中国台网镜像（近期 M2.6+ 中文地名）</option>
+          </select>
+        </div>
+        <div class="two field">
+          <div><label for="inpStart">起始日期</label><input id="inpStart" type="date" value="2015-01-01"></div>
+          <div><label for="inpEnd">截止日期</label><input id="inpEnd" type="date"></div>
+        </div>
+        <div class="field">
+          <label for="inpMinMag">最小震级 M</label>
+          <input id="inpMinMag" type="number" min="0" max="9" step="0.5" value="2.5">
+        </div>
+        <div class="field row">
+          <button class="btn" id="btnQuery" style="flex:1">在线检索</button>
+          <button class="btn" id="btnDemo">载入示例</button>
+        </div>
+        <div class="field">
+          <label>导入本地地震目录（CSV / TXT / GeoJSON）</label>
+          <div class="drop" id="dropCat">
+            <div class="big">选择或拖入地震目录</div>
+            <div class="small">CSV/TXT：时间,经度,纬度,震级,深度,地名 · 或 USGS GeoJSON</div>
+          </div>
+          <input type="file" id="fileCat" accept=".csv,.txt,.geojson,.json" hidden>
+        </div>
+        <div class="field row">
+          <button class="btn sm" id="btnCsv">导出 CSV</button>
+          <button class="btn sm" id="btnGeo">导出 GeoJSON</button>
+          <button class="btn sm" id="btnClearCat">清空目录</button>
+        </div>
+        <div class="stat">
+          <div>事件总数<b id="stCount">0</b></div>
+          <div>最大震级<b id="stMax">—</b></div>
+          <div>目标区域<b id="stRegion">珠海市</b></div>
+          <div>目录来源<b id="stSrc">—</b></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="sec" open>
+      <summary><span class="num">03</span>基础图层控制<span class="arrow"></span></summary>
+      <div class="sec-body">
+        <div class="layer-list" id="layerList"></div>
+        <div class="hint" style="margin-top:8px">勾选显隐、调透明度与线色；省级 / 区县边界首次勾选时按需加载国标矢量。</div>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><span class="num">04</span>样式与整饰设置<span class="arrow"></span></summary>
+      <div class="sec-body">
+        <div class="field"><label><input type="checkbox" id="chkShowTitleSub" checked>显示主副标题</label></div>
+        <div class="field"><label for="inpTitle">图面主标题</label><input id="inpTitle" type="text" value="珠海市周边地震分布图"></div>
+        <div class="field"><label for="inpSub">副标题</label><input id="inpSub" type="text" value=""></div>
+        <div class="field"><label for="selScheme">震级配色方案</label>
+          <select id="selScheme">
+            <option value="seismic" selected>地震分级（蓝→黄→橙→红）</option>
+            <option value="warm">暖色分级（浅黄→深红）</option>
+            <option value="mono">墨绿单色渐变</option>
+            <option value="print">黑白打印</option>
+          </select>
+        </div>
+        <div class="two field">
+          <div><label for="rngSize">点尺寸 <b id="vSize">1.0</b>×</label><input id="rngSize" type="range" min="0.5" max="2.2" step="0.1" value="1"></div>
+          <div><label for="rngOp">点透明度 <b id="vOp">88</b>%</label><input id="rngOp" type="range" min="20" max="100" step="2" value="88"></div>
+        </div>
+        <div class="two field">
+          <div><label for="inpMagLo">显示震级下限</label><input id="inpMagLo" type="number" min="0" max="9" step="0.5" value="0"></div>
+          <div><label for="inpMagHi">显示震级上限</label><input id="inpMagHi" type="number" min="0" max="10" step="0.5" value="9.5"></div>
+        </div>
+        <div class="two field">
+          <div><label for="rngLabel">地市字号 <b id="vLabel">3.0</b> mm</label><input id="rngLabel" type="range" min="2" max="5" step="0.2" value="3"></div>
+          <div><label for="inpBg">图面底色</label><input id="inpBg" type="color" value="#fbfaf6"></div>
+        </div>
+        <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px">
+          <label><input type="checkbox" id="chkHalo" checked>注记白边</label>
+          <label><input type="checkbox" id="chkDepth">深度符号区分</label>
+          <label><input type="checkbox" id="chkMagLabel">标注 M≥5.0</label>
+          <label><input type="checkbox" id="chkGratLines" checked>经纬网线</label>
+          <label><input type="checkbox" id="chkFoot" checked>出处脚注</label>
+          <label><input type="checkbox" id="chkNorth" checked>指北针（右上）</label>
+          <label><input type="checkbox" id="chkScale" checked>比例尺（左下）</label>
+          <label><input type="checkbox" id="chkLegend" checked>图例（右下）</label>
+        </div>
+        <div class="field"><button class="btn sm" id="btnSetDefault">设为默认地区</button></div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ================= 右侧预览与导出 ================= -->
+  <div class="stage">
+    <section class="card">
+      <div class="stage-head">
+        <h2>实时预览</h2>
+        <div class="pos-tips">
+          <span class="chip pos">指北针 右上</span>
+          <span class="chip pos">比例尺 左下</span>
+          <span class="chip pos">图例 右下</span>
+          <span class="chip" id="curPlace">珠海市</span>
+        </div>
+      </div>
+      <div class="viewport"><canvas id="previewCanvas" width="900" height="675"></canvas></div>
+      <div class="map-toolbar">
+        <button id="btnZoomIn" title="放大">＋</button><button id="btnZoomOut" title="缩小">－</button>
+        <button id="btnPanReset" title="复位">复位</button>
+        <span id="zoomInfo">缩放 100%</span>
+        <span id="scaleInfo">比例尺 —</span>
+        <span class="sp">拖拽平移 · 滚轮缩放 · PowerPoint / Word 可直接插入导出 PNG</span>
+      </div>
+      <div class="export-bar">
+        <span class="title">图片导出</span>
+        <div class="eb-group">DPI <input id="inpDpi" type="number" min="72" max="1200" step="1" value="300"></div>
+        <div class="eb-group">图幅宽 <input id="inpWidthIn" type="number" min="4" max="24" step="0.01" value="8.27"> in</div>
+        <div class="eb-group"><select id="selAspect">
+          <option value="0.75" selected>4:3 横幅</option>
+          <option value="0.6667">3:2 横幅</option>
+          <option value="0.7071">A4 横幅</option>
+          <option value="1">正方形</option>
+        </select></div>
+        <div class="sep"></div>
+        <div class="eb-group">快捷
+          <button class="btn sm" data-dpi="150">150</button>
+          <button class="btn sm" data-dpi="200">200</button>
+          <button class="btn sm" data-dpi="300">300</button>
+          <button class="btn sm" data-dpi="600">600</button>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btnExport">导出 PNG</button>
+          <button class="btn" id="btnCopy">复制图片</button>
+        </div>
+      </div>
+      <div class="status">
+        <span id="dpiPreview">当前 300 ppi · 8.27 in 宽 · 2481 × 1861 px</span>
+        <span id="layoutStatus">版面自检：—</span>
+        <span id="exportStatus">PNG 已写入 pHYs 打印分辨率；绘图全部在本地 Canvas 完成。</span>
+      </div>
+    </section>
+
+    <details class="card check-panel" open>
+      <summary>参考项目 · 数据来源 · 合规说明</summary>
+      <div class="ck-body">
+        <div class="ck-item"><b>① GitHub 参考项目与开源许可</b><span>仅参考可视化交互思路（震级—颜色/尺寸编码、图例、目录接口），未复制任何项目源码或数据：aishi1528/Earthquake-Tracker（Leaflet + USGS GeoJSON，仓库未声明 LICENSE）、HauHetCo/USGS-Earthquake-Data（GPL-3.0）、GIS-Road/basemap（在线底图整合，未声明 LICENSE）、fraxen/tectonicplates（板块数据 NOASSERTION，未接入）。GPL 项目的源码未被引入，本工具不因参考思路而受其传染。</span></div>
+        <div class="ck-item"><b>② 底图与行政区边界合规</b><span>默认不接入 Google / OSM / Mapbox / Bing 等境外底图，不使用 Leaflet+OSM 组合。行政边界优先「天地图 2025 国家标准矢量地图」（审图号 GS(2024)0650，CGCS2000/WGS84，省市县三级），图面脚注标注来源与审图号；DataV GeoAtlas 仅作备源，数据源自高德、属 GCJ-02 且声明仅供学习交流不可再分发，不建议用于公开出版。天地图影像底图需用户自行申请 token，不在代码中内置任何可用密钥。</span></div>
+        <div class="ck-item"><b>③ 地震目录授权与精度</b><span>USGS FDSN、EMSC、GEOFON 为公开科研目录；CENC 为公开镜像的近期正式测定（滚动约 50 条）。中国境内 USGS 约 M4.5+、EMSC/GEOFON 约 M3.5+ 起全，省级 M1–2 小震需导入本地台网目录。各目录使用须遵循其署名与引用要求，成图脚注注明目录来源；导入数据仅在本机浏览器处理，不上传。</span></div>
+        <div class="ck-item"><b>④ 地图发布合规</b><span>涉及国界、中国台湾、中国香港、中国澳门及南海诸岛的表示须符合国家地图标准；公开发布或出版前应按《地图管理条例》履行地图审核程序。本工具输出的示意图不得作为法定界线或防震减灾决策依据。</span></div>
+        <div class="ck-item"><b>⑤ 地市名称标注</b><span>由天地图 2025 市级国标矢量提取 407 个地级行政区名称与代表点，按目标城市优先、面积从大到小排序，带白边并避开标题、指北针、比例尺、图例与已放置注记，保证标注可读且不遮挡主体。</span></div>
+        <div class="refbox">
+          <h4>数据与项目链接</h4>
+          <p><a href="https://github.com/aishi1528/Earthquake-Tracker" target="_blank" rel="noopener">aishi1528/Earthquake-Tracker</a> · <a href="https://github.com/HauHetCo/USGS-Earthquake-Data" target="_blank" rel="noopener">HauHetCo/USGS-Earthquake-Data (GPL-3.0)</a> · <a href="https://github.com/GIS-Road/basemap" target="_blank" rel="noopener">GIS-Road/basemap</a> · <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS FDSN Event API</a> · <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener">天地图</a></p>
+          <p>界面排版经 unslop 方法优化（Damir Sokolovsky，CC BY 4.0）。</p>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+
+<!-- ================= 公众号名片（山边拾记真实头像与二维码，离线 base64） ================= -->
+<section class="brand-card" id="brandCard" aria-label="山边拾记公众号名片">
+  <div class="b-intro">
+    <!-- 替换位置 1：公众号头像 -->
+    <img class="avatar" src="data:image/jpeg;base64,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" alt="山边拾记头像">
+    <div>
+      <h3>山边拾记</h3>
+      <p>关注公众号，获取更多 GIS 实用工具、工程计算表、规范条文解读与避坑实录。</p>
+    </div>
+  </div>
+  <div class="b-qr">
+    <!-- 替换位置 2：公众号二维码 -->
+    <img class="qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAjoAAAI6CAIAAAChKnWXAAANrklEQVR42u3cwZHEuBEEwFrFeiAj5IZMPzdkhGygXvreh4frajDzPzMkgWEFEIH6eZ4nANDtHx4BAOIKAMQVAOIKAMQVAIgrAMQVAIgrABBXAIgrABBXAIgrABBXACCuABBXACCuAEBcASCuAEBcAcDvmw//81//vuxx/Pc/f4w8janffXNVf/67nXe0cW50XvObbz73uxufs3es1RUAsRkIAOIKAMQVAOIKAMQVAOIKAMQVAIgrAKLVIkUnvVN5Svy+Row3VzXVidDZtnCuPaTzjqbm89Rzvm+2d75jra4AiM1AABBXAIgrABBXACCuABBXACCuAEBcARCtFlncLtF5v1P9AlNXNfXNG+fkmzvqfBpT/5TOf5l3rNUVALEZCADiCgBxBQDiCgDEFQDiCgDEFQCIKwCi1YKTDQJvvnnqrH7nOf8MndWfGsFznRedDS8b21I6W3isrgBAXAEgrgBAXAGAuAJAXAGAuAIAcQWAuAKAaLVIU29FjvUpvOm8ePO7XztvP9XEsbH14FxPx7nZnuvaUqyuAEBcAYC4AkBcAYC4AgBxBYC4AgBxBYC4AoBotcgtJ73fXPO57okMdRN03tHGGfvmSW5sxJgao689q/vuyOoKAHEFAOIKAHEFAOIKAMQVAOIKAMQVAIgrAKLVIn/FWf1O507FnzuN3/nZ+5oatEv0d6ncNzfue8daXQEgrgBAXAGAuAJAXAGAuAJAXAGAuAIAcQXAZX6e5/EUMn2GfKr14M0dnWvE+NoYTXUTdHaadD7nztludQUA4goAxBUA4goAxBUAiCsAxBUAiCsAxBUARKtFms69T7UeTDUXfK3HoXNubHTuSW7srdg42+/r2rC6AkBcAYC4AkBcAYC4AgBxBYC4AgBxBQDiCoB8qtXi3KnpjafiM3RmvvNJ3vecpzov7uuA+FqjTee/e+N8troCIDYDAUBcASCuAEBcAYC4AkBcAYC4AgBxBcA2v6lsLug8M39f10anc6fxO+fk1Kybaj3YOL5//s339ftM9XRYXQEQm4EAIK4AQFwBIK4AQFwBIK4AQFwBgLgCIFotzps6yT91zfd9trPFY6pPYap74r4RzHVNK1PvnM7mIKsrAGIzEADEFQCIKwDEFQCIKwDEFQCIKwAQVwDc5ed5nmxrecjQ+fNz58A3njCfOsnvWf09LS0Z6mLY2Ewx1ZUz9TTOfdbqCoDYDAQAcQUA4goAcQUA4goAcQUA4goAxBUAd/lNZfvAuW8+d7J9qrdiYzPFxpmzsUFgY0vLxlnX2QHR2dNhdQVAbAYCgLgCAHEFgLgCAHEFAOIKAHEFAOIKgGi1+CucO1M91QLQ2QHR2S9wbhQ2PufOz7755s6mhq+9N6ZaeKb+v1ZXAMRmIACIKwDEFQCIKwAQVwCIKwAQVwAgrgDIl1otps6uZ6htYWNTw9STnOq86GxMmPofmbH9//1z49vZOmR1BUBsBgKAuAIAcQWAuAIAcQUA4goAcQUA4gqAL/l5nifbWgAydHa9U2c3QWefwrnxnZpXGxtApt4qnfe70dTTsLoCIDYDAUBcASCuAEBcAYC4AkBcAYC4AgBxBUC+1GqRhafxp66q8347mwvuc9+M3dgdc98752v9PlZXAMRmIACIKwDEFQCIKwAQVwCIKwAQVwAgrgDY5jcLWwCmzttPNQhsPH+uT6Fh1t13VW/m1bn/4NR/YWOjjdUVALEZCADiCgDEFQDiCgDEFQCIKwDEFQCIKwCi1SLV56I7ew3e/O7GtoUs7MvofFZT37yxi2HqaRiFhvlsdQVAbAYCgLgCQFwBgLgCAHEFgLgCAHEFAOIKgGi1SPW596mujVzXmJCPdUCcm1d//tmNM7bzs/fp7EM591axugIgNgMBQFwBIK4AQFwBgLgCQFwBgLgCAHEFQL7UajF13r7zxHWcXS/oj5gaha/d71Qfysb/4Mbmkc6ZY3UFQGwGAoC4AkBcAYC4AgBxBYC4AgBxBQDiCoBtfp7niaaGe8/qTzUmTLWHTHUxbGwP6Zx1U5/t7Nnp7PiY+u9bXQEQm4EAIK4AEFcAIK4AQFwBIK4AQFwBgLgCYJvfVPYLdLYAdF7z1/oUpsa309Rz/lrbwn0z59zon3tWVlcAxGYgAIgrAMQVAIgrABBXAIgrABBXACCuANjm53meOFE/fc2dp+K/1tPxtaaGzoaXqfudetdtfF9NjaDVFQCxGQgA4goAcQUA4goAxBUA4goAxBUAiCsAtvnNdWeqp875d/ZW3NdMMXXNnf0R5775ze+eu+ZzXRvnnsbUm+G+Jg6rKwDEFQCIKwDEFQCIKwAQVwCIKwAQVwAgrgDIp1otpk56vzmtfe6EeWdPx1Sbxrln1XlHG6+5sy3l3P9o4/hONZ5MveusrgCIzUAAEFcAIK4AEFcAIK4AEFcAIK4AQFwBEK0Wqe6tSGXLw1QDSOfJ9s5r7pxXUz0OWdiXcd+z2vi+OnfNVlcAxGYgAIgrAMQVAIgrABBXAIgrABBXACCuANjm53meOEOexb0VU/0R97VadM7njX0ZU10M52bdfb0kG5tlrK4AiM1AABBXAIgrABBXACCuABBXACCuAEBcAbDNbz7WH5GPnV3/WvPIua6Nc5/92gie656YalqZmrGd32x1BUBsBgKAuAIAcQWAuAIAcQUA4goAcQUA4goA/u/neZ586dz71Mn2c90EnV0Mnc0jUyN4bsbmuraFzjdD5x197R9qdQWAuAIAcQWAuAIAcQUA4goAcQUA4goAxBUA0WqRzT0OnY0YWdjU0Nk+oJtg++h3vpHum1edo291BUBsBgKAuAJAXAGAuAIAcQWAuAIAcQUA4gqAfKnVYuqUeD7WtnDufju/+b5ukY19Cufu99xVdc72Tht7SayuAIjNQAAQVwCIKwAQVwAgrgAQVwAgrgBAXAGQL7VapPL8eWf7QGePw9eaODpNja//UX+rxdRVdf5Dra4AiM1AABBXAIgrABBXACCuABBXACCuAEBcARCtFqk+FZ/KE/Wdv7uxp6PzaXT+bmdDxMaWlo1NK51vBqsrAGIzEADEFQCIKwDEFQCIKwDEFQCIKwAQVwBEq0WGT7Zv7ETo7IA4NwqpbBCYGsF8rLng3HP2zf3vjXN3ZHUFQGwGAoC4AkBcAYC4AgBxBYC4AgBxBQDiCoBotcjxc+AbT6d36mwP2djU0Dlz7muH2dg80tlKk8rGIqsrAGIzEADEFQCIKwDEFQCIKwDEFQCIKwAQVwBEq0WqT1ynsrlAY0JDN0Hns0pl28J9/S9T82pjt0jnNVtdARCbgQAgrgAQVwAgrgBAXAEgrgBAXAGAuAIgX2q10AGRqxsitId4Gv5He/syOvtf3lyz1RUAsRkIAOIKAHEFAOIKAMQVAOIKAMQVAIgrAKLVIsNn1zdy3j4FJ/mzsF9gY4vHxn9KZ4vH196xVlcAxGYgAIgrAMQVAIgrABBXAIgrABBXACCuAMiXWi1S2XmRhafEp9oHpq55qsfhayOoO+bveV9tnO0be2esrgCIzUAAEFcAiCsAEFcAIK4AEFcAIK4AQFwBEK0WGT4XvbFf4Nw58HNPo7P1oHME77uq+2Zs5z+lc4ysrgBAXAEgrgBAXAEgrgBAXAGAuAJAXAGAuAKA/A2tFudOXE+1AHRe81SDwLmn8bVz/lNzo/N3p7o27puTG985VlcAxGYgAIgrABBXAIgrABBXACCuABBXACCuAIhWi1Q3Jmz0tRP1G1tLOnscOvsjNo7R1Hye6tqYasQ4N0ZWVwDEZiAAiCsAxBUAiCsAEFcAiCsAEFcAIK4AiFaLLO6AONcCsPGbU9kv0Pm795masVNz42uj3zm+VlcAxGYgAIgrABBXAIgrABBXAIgrABBXACCuAIhWi6+6r2sjla0WUyM4dUcbR//NVU19duPTmJrtnfdrdQVAbAYCgLgCQFwBgLgCAHEFgLgCAHEFAOIKgG1+U3lqOh/rYnjzu1MnzM+N/rlrPteJMNVcsLFtYWqMOn+3c151zhyrKwBiMxAAxBUA4goAxBUAiCsAxBUAiCsAEFcA5EutFqlsiMixLoZzHRD3tQ/c14gxNds7R//cfJ5qWzjXadI5r861w1hdARCbgQAgrgBAXAEgrgBAXAGAuAJAXAGAuAKAnG+1yHXnwO+7o85rPtc+0PmsOq9q6n47G17OdbhsnFdTY2R1BUBsBgKAuAJAXAGAuAIAcQWAuAIAcQUA4gqAaLW4V+f581T2C7x5VlPNBRvbFqZ6Sd6M/rnWkje/OzWvNrZpTM12qysAYjMQAMQVAOIKAMQVAIgrAMQVAIgrABBXAESrBVlzZj5DZ9e/9s1vGgTedDGcu+aNHRCdI3iue+LcbJ/6D1pdARCbgQAgrgAQVwAgrgBAXAEgrgBAXAGAuAIgWi1ybcvDuXPvGTol3jkKUyf5p8ZoqkFg6prvG8Gp+904c6yuAIjNQAAQVwAgrgAQVwAgrgBAXAEgrgBAXAEQrRYZ7ibYqPN0ehY2U2zsJtjYPvC1dphzo3+uh2XqaXTOHKsrAGIzEADEFQDiCgDEFQCIKwDEFQCIKwAQVwBs8/M8j6cAgNUVAIgrAMQVAIgrABBXAIgrABBXACCuABBXACCuABBXACCuAEBcASCuAEBcAYC4AkBcAYC4AkBcAUC7/wFExdOebJLgJwAAAABJRU5ErkJggg==" alt="山边拾记公众号二维码">
+    <div class="qr-tip">微信扫一扫二维码，或搜索公众号「山边拾记」→ 打开主页点「关注」</div>
+  </div>
+</section>
+
+<div id="toastWrap" aria-live="polite"></div>
+<div id="busy"><div class="box" id="busyText">正在处理…</div></div>
+
+<script>
+(function(){
+'use strict';
+const $=(s,el)=>(el||document).querySelector(s), $$=(s,el)=>Array.prototype.slice.call((el||document).querySelectorAll(s));
+const RAD=Math.PI/180, MPD=6378137*Math.PI/180;
+const FONT='"Noto Sans SC","Microsoft YaHei","PingFang SC","SimHei",sans-serif';
+const DEFAULT_PLACE='珠海市', PREF_KEY='sbsj_eqmap_prefs_v1';
+const BASE_CDN='https://cdn.jsdelivr.net/npm/chinese-global-compliant-geodata@1.0.0/dist/src/geojson/countries/as/chn/global/';
+const BASE_BAK='https://unpkg.com/chinese-global-compliant-geodata@1.0.0/dist/src/geojson/countries/as/chn/global/';
+const URL_L1=BASE_CDN+'chn-level-1.json', URL_L1_BAK=BASE_BAK+'chn-level-1.json';
+const URL_L2=BASE_CDN+'chn-level-2.json', URL_L2_BAK=BASE_BAK+'chn-level-2.json';
+const URL_L3=BASE_CDN+'chn-level-3.json', URL_L3_BAK=BASE_BAK+'chn-level-3.json';
+const TDT_SRC_LABEL='天地图 2025 国家标准矢量 · GS(2024)0650';
+const ADODE={'珠海市':'440400','中山市':'442000','广州市':'440100','深圳市':'440300','佛山市':'440600','东莞市':'441900','惠州市':'441300','江门市':'440700','汕头市':'440500','湛江市':'440800','北京市':'110000','上海市':'310000','天津市':'120000','重庆市':'500000','杭州市':'330100','南京市':'320100','成都市':'510100','西安市':'610100','武汉市':'420100','长沙市':'430100','青岛市':'370200','苏州市':'320500','合肥市':'340100','郑州市':'410100','济南市':'370100','福州市':'350100','厦门市':'350200','昆明市':'530100','贵阳市':'520100','南宁市':'450100','海口市':'460100','三亚市':'460200','兰州市':'620100','乌鲁木齐市':'650100','拉萨市':'540100','银川市':'640100','西宁市':'630100','长春市':'220100','沈阳市':'210100','哈尔滨市':'230100','石家庄市':'130100','太原市':'140100','呼和浩特市':'150100','南昌市':'360100','宁波市':'330200','无锡市':'320200','常州市':'320400','南通市':'320600','徐州市':'320300','烟台市':'370600','淄博市':'370300','洛阳市':'410300','唐山市':'130200','保定市':'130600'};
+
+const PALETTES={
+  seismic:['#4a86b8','#68b383','#e8c34a','#ea8a3b','#c93b30'],
+  warm:['#f6e1a6','#f2c26b','#eb9442','#d95836','#9c1f24'],
+  mono:['#c8dcd2','#96bfb0','#5f9a86','#2e725d','#164637'],
+  print:['#d9d9d9','#a6a6a6','#707070','#3d3d3d','#000000']
+};
+const BANDS=[
+  {lo:-99,hi:3,label:'M < 3.0'},
+  {lo:3,hi:4,label:'M 3.0 – 3.9'},
+  {lo:4,hi:5,label:'M 4.0 – 4.9'},
+  {lo:5,hi:6,label:'M 5.0 – 5.9'},
+  {lo:6,hi:99,label:'M ≥ 6.0'}
+];
+
+const S={
+  geo:{l1:null,l2:null,l3:null,cityLabels:null},
+  region:{name:DEFAULT_PLACE,adcode:'440400',rings:[],bbox:null,isAOI:false,source:TDT_SRC_LABEL},
+  boundarySrc:'tdt', bufferKm:150,
+  quakes:[], catalogLabel:'示意目录（非真实地震）',
+  layers:[
+    {id:'prov',name:'省级边界',visible:false,opacity:.65,color:'#5c6b66',width:.30},
+    {id:'land',name:'陆域底色（海陆区分）',visible:true,opacity:.92,color:'#fbfaf6',width:0},
+    {id:'city',name:'地市边界',visible:true,opacity:.80,color:'#42695c',width:.24},
+    {id:'county',name:'区县边界',visible:false,opacity:.50,color:'#8a9891',width:.14},
+    {id:'aoi',name:'目标区域',visible:true,opacity:1,color:'#1d4b3b',width:.48},
+    {id:'buffer',name:'周边检索范围',visible:true,opacity:.9,color:'#b8893b',width:.30},
+    {id:'quakes',name:'地震震中',visible:true,opacity:.88,color:'#c93b30',width:.18},
+    {id:'labels',name:'地市名称',visible:true,opacity:1,color:'#1a2f28',width:0},
+    {id:'grat',name:'经纬网',visible:true,opacity:.45,color:'#8ea19a',width:.14},
+    {id:'base',name:'天地图影像底图',visible:false,opacity:.70,color:'',width:0}
+  ],
+  cfg:{
+    title:DEFAULT_PLACE+'周边地震分布图',sub:'',showTitle:true,showFoot:true,
+    dpi:300,widthIn:8.27,aspect:.75,scheme:'seismic',sizeScale:1,markerOpacity:.88,
+    minMag:0,maxMag:9.5,labelSize:3,halo:true,depthSymbol:false,magLabel:false,
+    gratLines:true,bg:'#fbfaf6',north:true,scale:true,legend:true,tk:''
+  },
+  view:{zoom:1,offX:0,offY:0},
+  lastBoxes:null
+};
+
+/* ---------------- 工具函数 ---------------- */
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function toast(msg,type){const d=document.createElement('div');d.className='toast'+(type?' '+type:'');d.textContent=msg;$('#toastWrap').appendChild(d);setTimeout(()=>d.remove(),4200);}
+function busy(show,text){$('#busy').classList.toggle('show',!!show);if(text)$('#busyText').textContent=text;}
+function downloadBlob(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}
+function niceFloor(x){const p=Math.pow(10,Math.floor(Math.log10(Math.max(x,1))));const n=x/p;return (n>=5?5:n>=2?2:1)*p;}
+function haversine(lat1,lon1,lat2,lon2){const dLat=(lat2-lat1)*RAD,dLon=(lon2-lon1)*RAD;const a=Math.sin(dLat/2)**2+Math.cos(lat1*RAD)*Math.cos(lat2*RAD)*Math.sin(dLon/2)**2;return 6371000*2*Math.asin(Math.min(1,Math.sqrt(a)));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function bandIdx(m){for(let i=0;i<BANDS.length;i++)if(m>=BANDS[i].lo&&m<BANDS[i].hi)return i;return BANDS.length-1;}
+function bandColor(i){return (PALETTES[S.cfg.scheme]||PALETTES.seismic)[clamp(i,0,4)];}
+
+function ringsOfGeom(g,out){
+  if(!g)return;
+  if(g.type==='Polygon'){for(const r of g.coordinates||[])out.push(r);}
+  else if(g.type==='MultiPolygon'){for(const p of g.coordinates||[])for(const r of p||[])out.push(r);}
+  else if(g.type==='GeometryCollection'){for(const sub of g.geometries||[])ringsOfGeom(sub,out);}
+}
+function collectRings(gj){const out=[];const fs=(gj&&gj.features)?gj.features:(gj&&gj.type?[gj]:[]);for(const f of fs)ringsOfGeom(f.geometry||f,out);return out;}
+function bboxOfRings(rings){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const r of rings){for(const p of r){if(!p||!isFinite(p[0])||!isFinite(p[1]))continue;x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1]);}}return x0<=x1?{minLon:x0,minLat:y0,maxLon:x1,maxLat:y1}:null;}
+function expandBbox(b,km){if(!b)return null;const dLat=km/111.32,dLon=km/(111.32*Math.max(.15,Math.cos(((b.minLat+b.maxLat)/2)*RAD)));return {minLon:b.minLon-dLon,minLat:b.minLat-dLat,maxLon:b.maxLon+dLon,maxLat:b.maxLat+dLat};}
+function mergeBbox(a,b){if(!a)return b;if(!b)return a;return {minLon:Math.min(a.minLon,b.minLon),minLat:Math.min(a.minLat,b.minLat),maxLon:Math.max(a.maxLon,b.maxLon),maxLat:Math.max(a.maxLat,b.maxLat)};}
+function ringArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]*r[i][1]-r[i][0]*r[j][1]);return Math.abs(a)/2;}
+function pointInRing(pt,r){let inside=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))inside=!inside;}return inside;}
+function labelPoint(rings){
+  let best=null,area=-1;
+  for(const r of rings){const a=ringArea(r);if(a>area){area=a;best=r;}}
+  if(!best||best.length<3)return null;
+  const bb=bboxOfRings([best]),cx=(bb.minLon+bb.maxLon)/2,cy=(bb.minLat+bb.maxLat)/2;
+  if(pointInRing([cx,cy],best))return [cx,cy];
+  // 近似极远点：在包围盒网格内取样，选距边线最远且在环内的点
+  let bp=null,bd=-1;
+  const nx=12,ny=12;
+  for(let i=1;i<nx;i++)for(let j=1;j<ny;j++){
+    const x=bb.minLon+(bb.maxLon-bb.minLon)*i/nx,y=bb.minLat+(bb.maxLat-bb.minLat)*j/ny;
+    if(!pointInRing([x,y],best))continue;
+    let md=1e9;
+    for(let k=0;k<best.length;k+=2){const d=Math.hypot((x-best[k][0])*Math.cos(y*RAD),y-best[k][1]);if(d<md)md=d;}
+    if(md>bd){bd=md;bp=[x,y];}
+  }
+  return bp||[cx,cy];
+}
+
+/* ---------------- 首选项 ---------------- */
+function loadPrefs(){
+  try{
+    const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');
+    if(p.defaultPlace){$('#inpPlace').value=p.defaultPlace;$('#curPlace').textContent=p.defaultPlace;}
+    if(p.dpi)$('#inpDpi').value=clamp(+p.dpi,72,1200);
+    if(p.widthIn)$('#inpWidthIn').value=clamp(+p.widthIn,4,24);
+    if(p.aspect)$('#selAspect').value=String(p.aspect);
+    if(p.scheme)$('#selScheme').value=p.scheme;
+    if(p.tk)$('#inpTk').value=p.tk;
+    if(p.bufferKm!=null){$('#rngBuffer').value=p.bufferKm;$('#inpBuffer').value=p.bufferKm;$('#vBuffer').textContent=p.bufferKm;}
+    if(p.title!=null)$('#inpTitle').value=p.title;
+    if(p.sub!=null)$('#inpSub').value=p.sub;
+    if(p.showTitle!=null)$('#chkShowTitleSub').checked=!!p.showTitle;
+    if(p.layers){for(const l of S.layers){const q=p.layers[l.id];if(q){l.visible=!!q.visible;if(q.color)l.color=q.color;if(q.opacity!=null)l.opacity=q.opacity;}}}
+  }catch(e){}
+  syncCfgFromInputs();
+}
+function savePrefs(extra){
+  try{
+    const p=JSON.parse(localStorage.getItem(PREF_KEY)||'{}');
+    const lay={};for(const l of S.layers)lay[l.id]={visible:l.visible,color:l.color,opacity:l.opacity};
+    Object.assign(p,{dpi:S.cfg.dpi,widthIn:S.cfg.widthIn,aspect:S.cfg.aspect,scheme:S.cfg.scheme,
+      tk:$('#inpTk').value.trim(),bufferKm:S.bufferKm,title:S.cfg.title,sub:S.cfg.sub,showTitle:S.cfg.showTitle,layers:lay},extra||{});
+    localStorage.setItem(PREF_KEY,JSON.stringify(p));
+  }catch(e){}
+}
+function syncCfgFromInputs(){
+  S.cfg.dpi=clamp(Math.round(+$('#inpDpi').value||300),72,1200);
+  S.cfg.widthIn=clamp(+$('#inpWidthIn').value||8.27,4,24);
+  S.cfg.aspect=clamp(+$('#selAspect').value||.75,.4,1.5);
+  S.cfg.scheme=$('#selScheme').value;
+  S.cfg.title=$('#inpTitle').value;S.cfg.sub=$('#inpSub').value;
+  S.cfg.sizeScale=+$('#rngSize').value;S.cfg.markerOpacity=+$('#rngOp').value/100;
+  S.cfg.minMag=+$('#inpMagLo').value||0;S.cfg.maxMag=+$('#inpMagHi').value||9.5;
+  S.cfg.labelSize=+$('#rngLabel').value;S.cfg.bg=$('#inpBg').value;
+  S.cfg.halo=$('#chkHalo').checked;S.cfg.depthSymbol=$('#chkDepth').checked;
+  S.cfg.magLabel=$('#chkMagLabel').checked;S.cfg.gratLines=$('#chkGratLines').checked;
+  S.cfg.showTitle=$('#chkShowTitleSub').checked;S.cfg.showFoot=$('#chkFoot').checked;
+  S.cfg.north=$('#chkNorth').checked;S.cfg.scale=$('#chkScale').checked;S.cfg.legend=$('#chkLegend').checked;
+  S.cfg.tk=$('#inpTk').value.trim();
+  S.bufferKm=clamp(+$('#inpBuffer').value||0,0,2000);
+}
+
+/* ---------------- 国标矢量加载 ---------------- */
+async function fetchJson(url){const r=await fetch(url,{mode:'cors'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function loadLevel(n){
+  const key='l'+n, main=n===1?URL_L1:(n===2?URL_L2:URL_L3), bak=n===1?URL_L1_BAK:(n===2?URL_L2_BAK:URL_L3_BAK);
+  if(S.geo[key])return S.geo[key];
+  try{S.geo[key]=await fetchJson(main);}catch(e){S.geo[key]=await fetchJson(bak);}
+  return S.geo[key];
+}
+function matchFeature(fc,q){
+  q=String(q||'').trim();const fs=fc.features||[];
+  const norm=s=>String(s||'').trim();
+  const props=f=>{const p=f.properties||{};return {gb:norm(p.gb),full_name:norm(p.full_name||p.name),city:norm(p.city),province:norm(p.province)};};
+  if(/^\d{6}$/.test(q)){
+    let hit=fs.filter(f=>props(f).gb==='156'+q||props(f).gb.slice(3)===q);
+    if(!hit.length&&/00$/.test(q))hit=fs.filter(f=>props(f).gb.slice(3,7)===q.slice(0,4));
+    if(hit.length)return hit;
+  }
+  let hit=fs.filter(f=>props(f).full_name===q);
+  if(hit.length)return hit;
+  hit=fs.filter(f=>props(f).city===q||props(f).province===q);
+  if(hit.length)return hit;
+  const nq=q.replace(/[市区县]$/,'');
+  hit=fs.filter(f=>props(f).full_name.replace(/[市区县]$/,'')===nq);
+  return hit;
+}
+async function fetchDataV(place){
+  let code=ADODE[place];if(!code&&/^\d{6}$/.test(place))code=place;
+  if(!code)throw new Error('备源需提供常用城市名或 6 位 adcode');
+  let data=null;
+  for(const suf of ['_full','']){try{data=await fetchJson('https://geo.datav.aliyun.com/areas_v3/bound/'+code+suf+'.json');if(data&&data.features&&data.features.length)break;}catch(e){}}
+  if(!data||!data.features||!data.features.length)throw new Error('备源未找到「'+place+'」边界');
+  return data;
+}
+function buildCityLabels(){
+  if(S.geo.cityLabels)return S.geo.cityLabels;
+  const l2=S.geo.l2;
+  S.geo.cityLabels=(l2?l2.features:[]).map(f=>{
+    const p=f.properties||{},rings=collectRings(f);
+    return {name:String(p.full_name||p.name||'').trim(),province:String(p.province||'').trim(),gb:String(p.gb||'').trim(),
+      rings,pt:labelPoint(rings),area:bboxOfRings(rings)?ringArea(rings[0]):0};
+  }).filter(c=>c.name&&c.pt);
+  return S.geo.cityLabels;
+}
+async function loadPlace(place){
+  place=String(place||$('#inpPlace').value||DEFAULT_PLACE).trim();
+  busy(true,'正在读取「'+place+'」国家标准行政边界…');
+  try{
+    let rings=[],src=TDT_SRC_LABEL,label=place,adcode=ADODE[place]||(/^\d{6}$/.test(place)?place:'');
+    if($('#selBoundarySrc').value==='tdt'){
+      const l2=await loadLevel(2);
+      let hit=matchFeature(l2,place);
+      if(hit&&hit.length){
+        rings=hit.flatMap(f=>collectRings(f));
+        label=String(hit[0].properties.full_name||hit[0].properties.name||place).trim();
+        adcode=String(hit[0].properties.gb||'').replace(/^156/,'');
+      }else{
+        const l3=await loadLevel(3);
+        hit=matchFeature(l3,place);
+        if(!hit||!hit.length)throw new Error('天地图国标矢量中未匹配到「'+place+'」，请试试完整名称或 6 位 adcode');
+        rings=hit.flatMap(f=>collectRings(f));
+        adcode=String(hit[0].properties.gb||'').replace(/^156/,'');
+      }
+    }else{
+      const fc=await fetchDataV(place);rings=collectRings(fc);src='DataV GeoAtlas（备源 · GCJ-02 · 仅供学习交流）';
+    }
+    const bb=bboxOfRings(rings);if(!bb)throw new Error('边界几何为空');
+    S.region={name:label,adcode,rings,bbox:bb,isAOI:false,source:src};
+    S.view={zoom:1,offX:0,offY:0};
+    $('#inpPlace').value=place;$('#curPlace').textContent=label;
+    $('#inpTitle').value=label+'周边地震分布图';
+    $('#inpSub').value='目标区域：'+label+' · 周边 '+S.bufferKm+' km · 边界：'+src;
+    syncCfgFromInputs();savePrefs({defaultPlace:label,lastPlace:label});
+    renderLayerList();renderStats();requestRender();
+    toast('已加载「'+label+'」标准边界（'+rings.length+' 个面）');
+  }catch(err){toast('加载边界失败：'+err.message,'warn');}
+  finally{busy(false);}
+}
+
+/* ---------------- 示例目录（明确标注非真实数据） ---------------- */
+function loadDemo(){
+  const bb=S.region.bbox||{minLon:112.9,minLat:21.5,maxLon:114.3,maxLat:22.9};
+  const cx=(bb.minLon+bb.maxLon)/2,cy=(bb.minLat+bb.maxLat)/2;
+  let seed=440400;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  const out=[];
+  for(let i=0;i<120;i++){
+    const ang=rnd()*Math.PI*2,d=Math.pow(rnd(),.72)*(S.bufferKm+90);
+    const lat=cy+d/111.32*Math.sin(ang),lon=cx+d/(111.32*Math.cos(cy*RAD))*Math.cos(ang);
+    const u=rnd(),mag=u>.95?5.8+rnd()*1.1:u>.78?4.2+rnd()*1.5:u>.45?2.8+rnd()*1.3:1.5+rnd()*1.2;
+    out.push({lon,lat,mag:+mag.toFixed(1),depth:+(5+rnd()*90).toFixed(1),time:Date.now()-Math.floor(rnd()*3650)*86400000,
+      place:'示意震中 '+String(i+1).padStart(3,'0'),src:'示意'});
+  }
+  S.quakes=out;S.catalogLabel='示意目录（非真实地震，仅用于版式演示）';
+  renderStats();requestRender();toast('已载入 120 条示意事件（非真实地震目录）','warn');
+}
+
+/* ---------------- 在线目录 ---------------- */
+async function getText(url,timeout){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),timeout||35000);try{const r=await fetch(url,{signal:ctl.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text();}finally{clearTimeout(t);}}
+async function fetchUsgs(o){
+  let u='https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson'+'&minmagnitude='+o.mag+'&orderby=magnitude&limit=600&starttime='+o.start+'&endtime='+o.end;
+  u+='&minlatitude='+o.bbox.minLat.toFixed(3)+'&maxlatitude='+o.bbox.maxLat.toFixed(3)+'&minlongitude='+o.bbox.minLon.toFixed(3)+'&maxlongitude='+o.bbox.maxLon.toFixed(3);
+  const d=JSON.parse(await getText(u,40000));
+  return (d.features||[]).map(f=>({mag:+f.properties.mag,place:f.properties.place||'',time:f.properties.time,
+    depth:f.geometry.coordinates[2]||0,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],src:'USGS'}));
+}
+async function fetchEmsc(o){
+  let u='https://www.seismicportal.eu/fdsnws/event/1/query?format=json&start='+o.start+'&end='+o.end+'&minmagnitude='+o.mag+'&limit=800';
+  u+='&minlatitude='+o.bbox.minLat.toFixed(3)+'&maxlatitude='+o.bbox.maxLat.toFixed(3)+'&minlongitude='+o.bbox.minLon.toFixed(3)+'&maxlongitude='+o.bbox.maxLon.toFixed(3);
+  const d=JSON.parse(await getText(u,40000));
+  return (d.features||[]).map(f=>({mag:+f.properties.mag,place:f.properties.flynn_region||f.properties.place||'',
+    time:Date.parse(f.properties.time),depth:+(f.properties.depth||0),lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],src:'EMSC'}));
+}
+async function fetchGfz(o){
+  let u='https://geofon.gfz-potsdam.de/fdsnws/event/1/query?format=text&starttime='+o.start+'&endtime='+o.end+'&minmagnitude='+o.mag+'&limit=800';
+  u+='&minlatitude='+o.bbox.minLat.toFixed(3)+'&maxlatitude='+o.bbox.maxLat.toFixed(3)+'&minlongitude='+o.bbox.minLon.toFixed(3)+'&maxlongitude='+o.bbox.maxLon.toFixed(3);
+  const txt=await getText(u,40000),out=[];
+  txt.split(/\r?\n/).forEach(ln=>{if(!ln||ln[0]==='#')return;const c=ln.split('|');if(c.length<13)return;
+    const t=Date.parse(c[1]+'Z'),mg=parseFloat(c[10]);if(!isFinite(t)||!isFinite(mg))return;
+    out.push({mag:mg,place:c[12]||'',time:t,depth:parseFloat(c[4])||0,lon:parseFloat(c[3]),lat:parseFloat(c[2]),src:'GEOFON'});});
+  return out;
+}
+async function fetchCenc(o){
+  const d=JSON.parse(await getText('https://api.wolfx.jp/cenc_eqlist.json',20000));
+  return Object.values(d||{}).filter(x=>x&&x.latitude&&x.magnitude).map(x=>({
+    mag:+x.magnitude,place:x.placeName||x.location||'',time:Date.parse(String(x.time).replace(' ','T')+'+08:00'),
+    depth:+x.depth||0,lon:+x.longitude,lat:+x.latitude,src:'CENC'}));
+}
+function dedup(list){
+  const out=[];
+  list.slice().sort((a,b)=>(a.time||0)-(b.time||0)).forEach(q=>{
+    let hit=null;
+    for(let i=out.length-1;i>=0&&i>out.length-100;i--){const o=out[i];
+      if((q.time||0)-(o.time||0)>180000)break;
+      if(haversine(o.lat,o.lon,q.lat,q.lon)<=60000){hit=o;break;}}
+    if(hit){if(q.mag>hit.mag){hit.mag=q.mag;hit.place=q.place||hit.place;}if(!hit.depth&&q.depth)hit.depth=q.depth;hit.src+='/'+q.src;}
+    else out.push({...q});
+  });
+  return out;
+}
+function insideBbox(q,bb){return q.lon>=bb.minLon&&q.lon<=bb.maxLon&&q.lat>=bb.minLat&&q.lat<=bb.maxLat;}
+async function queryOnline(){
+  syncCfgFromInputs();
+  if(!S.region.bbox)await loadPlace($('#inpPlace').value);
+  const bb=expandBbox(S.region.bbox,S.bufferKm);
+  const start=$('#inpStart').value||'1900-01-01', end=$('#inpEnd').value||new Date().toISOString().slice(0,10);
+  const mag=+$('#inpMinMag').value||0, o={start,end,mag,bbox:bb};
+  const src=$('#selSrc').value;
+  const FN={usgs:fetchUsgs,emsc:fetchEmsc,gfz:fetchGfz,cenc:fetchCenc};
+  const jobs=src==='all'?[fetchUsgs,fetchEmsc,fetchGfz,fetchCenc]:(FN[src]?[FN[src]]:[]);
+  busy(true,'正在检索 '+start+' 至 '+end+' · M≥'+mag+' 地震目录…');
+  try{
+    const results=await Promise.all(jobs.map(async fn=>{
+      try{const r=await(fn(o));return {name:fn.name,data:r,err:null};}
+      catch(e){return {name:fn.name,data:[],err:e.message};}
+    }));
+    let all=[];const notes=[];
+    for(const r of results){
+      if(r.err)notes.push(r.name+' 失败（'+r.err+'）');
+      else notes.push(r.name+' '+r.data.length+' 条');
+      all=all.concat(r.data.filter(q=>isFinite(q.lon)&&isFinite(q.lat)&&isFinite(q.mag)));
+    }
+    all=all.filter(q=>insideBbox(q,bb)&&q.mag>=mag);
+    all=dedup(all);
+    if(!all.length){toast('检索到 0 条事件，可放宽震级/时间/周边范围；也可导入本地台网目录','warn');}
+    S.quakes=all;S.catalogLabel='在线目录：'+({all:'四源合并',usgs:'USGS',emsc:'EMSC',gfz:'GEOFON',cenc:'CENC'}[src])+' · '+start+'~'+end+' · M≥'+mag;
+    renderStats();requestRender();
+    toast('检索完成：'+all.length+' 条（'+notes.join('；')+'）',all.length?'':'warn');
+  }catch(err){toast('检索失败：'+err.message,'err');}
+  finally{busy(false);}
+}
+
+/* ---------------- 文件导入 / 导出 ---------------- */
+function parseCsvCat(text){
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()&&!l.trim().startsWith('#'));
+  if(!lines.length)return [];
+  const sep=lines[0].includes('\t')?'\t':(lines[0].includes(';')?';':',');
+  const cols=lines[0].split(sep).map(s=>s.trim().toLowerCase());
+  const hasHeader=cols.some(c=>/lon|lng|经度|longitude|lat|纬度|mag|震级/.test(c));
+  const find=(...keys)=>cols.findIndex(c=>keys.some(k=>c.includes(k)));
+  const iLon=hasHeader?find('lon','lng','经度'):0;
+  const iLat=hasHeader?find('lat','纬度'):1;
+  const iMag=hasHeader?find('mag','震级'):2;
+  const iDep=hasHeader?find('depth','深度'):3;
+  const iTime=hasHeader?find('time','date','时间'):4;
+  const iPlace=hasHeader?find('place','location','地名','地点'):5;
+  const out=[];
+  const rows=hasHeader?lines.slice(1):lines;
+  for(const ln of rows){
+    const c=ln.split(sep).map(s=>s.trim());
+    const lon=parseFloat(c[iLon]),lat=parseFloat(c[iLat]),mag=parseFloat(c[iMag]);
+    if(!isFinite(lon)||!isFinite(lat)||!isFinite(mag))continue;
+    let t=NaN;
+    if(iTime>=0&&c[iTime])t=Date.parse(c[iTime].replace(' ','T'));
+    out.push({lon,lat,mag,depth:iDep>=0&&c[iDep]?parseFloat(c[iDep])||0:0,
+      time:isFinite(t)?t:null,place:iPlace>=0&&c[iPlace]?c[iPlace]:'',src:'导入目录'});
+  }
+  return out;
+}
+function parseCatFile(text,name){
+  if(name.toLowerCase().endsWith('.csv')||name.toLowerCase().endsWith('.txt')||!/^\s*[\{\[]/.test(text))return parseCsvCat(text);
+  const gj=JSON.parse(text);
+  const fs=gj.features||(Array.isArray(gj)?gj:[]);
+  return fs.map(f=>{
+    const p=f.properties||{},c=(f.geometry&&f.geometry.coordinates)||[];
+    const mag=parseFloat(p.mag??p.magnitude??p.M??NaN),lon=parseFloat(c[0]??p.lon??p.longitude),lat=parseFloat(c[1]??p.lat??p.latitude);
+    if(!isFinite(lon)||!isFinite(lat)||!isFinite(mag))return null;
+    return {lon,lat,mag,depth:+(c[2]??p.depth??0)||0,time:p.time?Date.parse(p.time):(p.date?Date.parse(p.date):null),
+      place:p.place||p.title||p.location||'',src:'导入目录'};
+  }).filter(Boolean);
+}
+function kmlToGeoJSON(text){
+  const doc=new DOMParser().parseFromString(text,'text/xml');
+  const polys=Array.from(doc.getElementsByTagName('Polygon')).map(p=>{
+    const c=p.getElementsByTagName('coordinates')[0];if(!c)return null;
+    const ring=c.textContent.trim().split(/\s+/).map(s=>s.split(',').map(Number)).filter(p=>p.length>=2&&isFinite(p[0])&&isFinite(p[1]));
+    return ring.length>=3?{type:'Polygon',coordinates:[ring]}:null;
+  }).filter(Boolean);
+  return {type:'FeatureCollection',features:polys.map((geometry,i)=>({type:'Feature',properties:{name:'导入区域 '+(i+1)},geometry}))};
+}
+async function readImportFile(file,kind){
+  try{
+    const text=await file.text();
+    if(kind==='aoi'){
+      let gj;
+      if(file.name.toLowerCase().endsWith('.kml'))gj=kmlToGeoJSON(text);
+      else gj=JSON.parse(text);
+      const rings=collectRings(gj),bb=bboxOfRings(rings);
+      if(!bb)throw new Error('未找到有效的多边形/ multiPolygon 面要素');
+      S.region={name:file.name.replace(/\.[^.]+$/,''),adcode:'',rings,bbox:bb,isAOI:true,source:'用户导入区域数据（'+file.name+'）'};
+      S.view={zoom:1,offX:0,offY:0};
+      $('#curPlace').textContent=S.region.name;
+      $('#inpTitle').value=S.region.name+'周边地震分布图';
+      $('#inpSub').value='目标区域：'+S.region.name+' · 周边 '+S.bufferKm+' km · 边界：用户导入';
+      syncCfgFromInputs();renderStats();requestRender();
+      toast('已导入区域「'+S.region.name+'」（'+rings.length+' 个面）');
+    }else{
+      const list=parseCatFile(text,file.name);
+      if(!list.length)throw new Error('未解析到有效地震记录（需含经度、纬度、震级）');
+      S.quakes=list;S.catalogLabel='导入目录：'+file.name;
+      renderStats();requestRender();toast('已导入 '+list.length+' 条地震记录（本地处理，未上传）');
+    }
+  }catch(err){toast('导入失败：'+err.message,'err');}
+}
+function csvCell(v){const s=String(v==null?'':v);return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function exportCsv(){
+  if(!S.quakes.length){toast('当前无地震数据','warn');return;}
+  const head=['时间','经度','纬度','震级','深度(km)','地名','来源'];
+  const rows=S.quakes.map(q=>[q.time?new Date(q.time).toISOString().replace('T',' ').slice(0,19):'',q.lon,q.lat,q.mag,q.depth||0,q.place||'',q.src||'']);
+  const body=[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
+  downloadBlob(new Blob(['\uFEFF'+body],{type:'text/csv;charset=utf-8'}),(S.region.name||'地震')+'_地震目录.csv');
+  toast('已导出 CSV（UTF-8 BOM，Excel 中文不乱码）');
+}
+function exportGeo(){
+  if(!S.quakes.length){toast('当前无地震数据','warn');return;}
+  const gj={type:'FeatureCollection',properties:{source:S.catalogLabel,region:S.region.name,bufferKm:S.bufferKm},
+    features:S.quakes.map(q=>({type:'Feature',properties:{mag:q.mag,depth:q.depth||0,time:q.time?new Date(q.time).toISOString():null,place:q.place||'',src:q.src||''},geometry:{type:'Point',coordinates:[q.lon,q.lat,q.depth||0]}}))};
+  downloadBlob(new Blob([JSON.stringify(gj,null,2)],{type:'application/geo+json'}),(S.region.name||'地震')+'_地震目录.geojson');
+  toast('已导出 GeoJSON');
+}
+
+/* ---------------- PNG pHYs ---------------- */
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(u8,s,e){let c=0xFFFFFFFF;for(let i=s;i<e;i++)c=CRC_TABLE[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function addPngPhys(buf,ppm){
+  const src=new Uint8Array(buf),sig=[137,80,78,71,13,10,26,10];
+  for(let i=0;i<8;i++)if(src[i]!==sig[i])return src;
+  const dv=new DataView(buf);let off=8,insertAt=-1;
+  while(off+12<=src.length){const len=dv.getUint32(off),type=String.fromCharCode(src[off+4],src[off+5],src[off+6],src[off+7]);
+    if(type==='pHYs')return src;if(type==='IHDR'){insertAt=off+12+len;break;}off+=12+len;}
+  if(insertAt<0)return src;
+  const chunk=new Uint8Array(21),cdv=new DataView(chunk.buffer);
+  cdv.setUint32(0,9);chunk[4]=112;chunk[5]=72;chunk[6]=89;chunk[7]=115;
+  cdv.setUint32(8,ppm);cdv.setUint32(12,ppm);chunk[16]=1;cdv.setUint32(17,crc32(chunk,4,17));
+  const out=new Uint8Array(src.length+21);out.set(src.subarray(0,insertAt),0);out.set(chunk,insertAt);out.set(src.subarray(insertAt),insertAt+21);return out;
+}
+
+/* ---------------- 视图计算与绘图核心（预览与导出共用） ---------------- */
+function layerById(id){return S.layers.find(l=>l.id===id);}
+function computeView(canvas){
+  const W=canvas.width,H=canvas.height,pxmm=W/(S.cfg.widthIn*25.4);
+  const mm=v=>v*pxmm, margin=mm(8.2), inner=mm(6.2);
+  const frame={x:margin,y:margin,w:W-2*margin,h:H-2*margin};
+  const plot={x:frame.x+inner,y:frame.y+inner,w:frame.w-2*inner,h:frame.h-2*inner};
+  const base=expandBbox(S.region.bbox||{minLon:112.7,minLat:21.4,maxLon:114.4,maxLat:23.0},S.bufferKm)
+    ||{minLon:112.7,minLat:21.4,maxLon:114.4,maxLat:23.0};
+  const cLon=(base.minLon+base.maxLon)/2,cLat=(base.minLat+base.maxLat)/2;
+  const spanX=Math.max((base.maxLon-base.minLon)*Math.cos(cLat*RAD)*MPD,1000);
+  const spanY=Math.max((base.maxLat-base.minLat)*MPD,1000);
+  let mpp=Math.max(spanX*1.06/plot.w,spanY*1.06/plot.h);
+  mpp/=S.view.zoom||1;
+  const denom=mpp*1000*pxmm;
+  const off=S.view.offX||0,offY=S.view.offY||0;
+  const centerLon=cLon+off/(Math.cos(cLat*RAD)*MPD),centerLat=cLat-offY/MPD;
+  const toPx=(lon,lat)=>[plot.x+plot.w/2+(lon-centerLon)*Math.cos(cLat*RAD)*MPD/mpp,plot.y+plot.h/2+(centerLat-lat)*MPD/mpp];
+  const fromPx=(x,y)=>[centerLon+(x-plot.x-plot.w/2)*mpp/(Math.cos(cLat*RAD)*MPD),centerLat-(y-plot.y-plot.h/2)*mpp/MPD];
+  const ext={minLon:centerLon-plot.w/2*mpp/(Math.cos(cLat*RAD)*MPD),maxLon:centerLon+plot.w/2*mpp/(Math.cos(cLat*RAD)*MPD),
+    minLat:centerLat-plot.h/2*mpp/MPD,maxLat:centerLat+plot.h/2*mpp/MPD};
+  return {W,H,pxmm,mm,frame,plot,mpp,denom,toPx,fromPx,ext,centerLon,centerLat};
+}
+function wrapText(ctx,text,maxW){
+  const chars=String(text||'').split(''),lines=[];let cur='';
+  for(const ch of chars){const t=cur+ch;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=ch;}else cur=t;}
+  if(cur)lines.push(cur);return lines;
+}
+function panel(ctx,x,y,w,h,mm,alpha){
+  ctx.save();ctx.globalAlpha=alpha||1;ctx.fillStyle='#fff';ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle='#33443b';ctx.lineWidth=Math.max(1,mm(.22));ctx.strokeRect(x,y,w,h);ctx.restore();
+}
+function overlap(a,b){return a&&b&&!(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
+function drawDecorations(ctx,info,paint){
+  if(!paint){const real=ctx;ctx=new Proxy({},{get:(t,k)=>k==='measureText'?(s=>{real.font=t.font;return real.measureText(s);}):(typeof k==='string'?(t[k]!==undefined?t[k]:(()=>{})):undefined),set:(t,k,v)=>{t[k]=v;return true;}});}
+  const {mm,plot,frame,mpp,W,toPx}=info,inset=mm(.9),boxes={};
+  // ① 标题面板（左上，宽度给右上指北针留足空间）
+  if(S.cfg.showTitle){
+    const nw=S.cfg.north?mm(10.6):0,maxW=Math.min(mm(120),plot.w-nw-mm(10));
+    const padX=mm(3.2),padT=mm(2.2),padB=mm(2.0),tfs0=mm(4.4),sfs=mm(2.7);
+    let tfs=tfs0,lines=[];
+    ctx.font='700 '+tfs+'px '+FONT;
+    while(ctx.measureText(S.cfg.title||'').width>maxW-2*padX&&tfs>mm(2.6)){tfs-=mm(.2);ctx.font='700 '+tfs+'px '+FONT;}
+    lines=wrapText(ctx,S.cfg.title||'',maxW-2*padX);
+    ctx.font='400 '+sfs+'px '+FONT;
+    const subLines=S.cfg.sub?wrapText(ctx,S.cfg.sub,maxW-2*padX):[];
+    const lh=tfs*1.35,slh=sfs*1.4;
+    const h=padT+lines.length*lh+(subLines.length?mm(1.0)+subLines.length*slh:0)+padB;
+    let tw=0;for(const l of lines){ctx.font='700 '+tfs+'px '+FONT;tw=Math.max(tw,ctx.measureText(l).width);}
+    for(const l of subLines){ctx.font='400 '+sfs+'px '+FONT;tw=Math.max(tw,ctx.measureText(l).width);}
+    const w=Math.min(maxW,Math.max(mm(32),tw)+2*padX),x=plot.x+inset,y=plot.y+inset;
+    boxes.title={x,y,w,h};
+    panel(ctx,x,y,w,h,mm,.95);
+    ctx.textAlign='left';ctx.textBaseline='top';let cy=y+padT;
+    ctx.font='700 '+tfs+'px '+FONT;ctx.fillStyle='#183026';
+    for(const l of lines){ctx.fillText(l,x+padX,cy);cy+=lh;}
+    if(subLines.length){cy+=mm(.7);ctx.font='400 '+sfs+'px '+FONT;ctx.fillStyle='#52665b';for(const l of subLines){ctx.fillText(l,x+padX,cy);cy+=slh;}}
+  }
+  // ② 指北针（右上，严格裁切防 N 越界）
+  if(S.cfg.north){
+    const nw=mm(10.6),nh=mm(15.7),x=plot.x+plot.w-inset-nw,y=plot.y+inset,cx=x+nw/2;
+    boxes.north={x,y,w:nw,h:nh};
+    panel(ctx,x,y,nw,nh,mm,.97);
+    ctx.save();ctx.beginPath();ctx.rect(x+mm(.16),y+mm(.16),nw-mm(.32),nh-mm(.32));ctx.clip();
+    let nfs=mm(3.7);ctx.font='700 '+nfs+'px '+FONT;
+    while(ctx.measureText('N').width>nw-mm(3.2)&&nfs>mm(2)){nfs-=mm(.15);ctx.font='800 '+nfs+'px '+FONT;}
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#182a23';ctx.fillText('N',cx,y+mm(4.2));
+    const tip=[cx,y+mm(6.8)],bl=[cx-mm(2.4),y+mm(14)],notch=[cx,y+mm(11.9)],br=[cx+mm(2.4),y+mm(14)];
+    ctx.lineJoin='miter';ctx.lineCap='butt';ctx.lineWidth=mm(.28);ctx.strokeStyle='#182a23';
+    ctx.beginPath();ctx.moveTo(...tip);ctx.lineTo(...notch);ctx.lineTo(...br);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(...tip);ctx.lineTo(...bl);ctx.lineTo(...notch);ctx.closePath();ctx.fillStyle='#182a23';ctx.fill();
+    ctx.restore();
+  }
+  // ③ 线段比例尺（左下；按真实 mpp 计算，长度自适应，避开右下角图例；仅末端带单位）
+  if(S.cfg.scale){
+    const spanX=plot.w*mpp,L=niceFloor(spanX*.20),barPx=L/mpp,lfs=mm(2.25);
+    ctx.font='600 '+lfs+'px '+FONT;
+    const fmt=(v,unit)=>{const m=Math.round(v);return m>=1000?(unit?(m/1000)+' km':String(m/1000)):(unit?m+' m':String(m));};
+    const l0=fmt(0,false),l1=fmt(L/2,false),l2=fmt(L,true);
+    const w0=ctx.measureText(l0).width,w2=ctx.measureText(l2).width;
+    const padX=mm(2.8),padT=mm(1.9),padB=mm(1.8),barH=mm(1.35),gap=mm(.95),lH=lfs*1.3;
+    const barStart=padX+w0/2;
+    let w=barStart+barPx+w2/2+padX,h=padT+lH+gap+barH+padB;
+    const x=plot.x+inset,y=plot.y+plot.h-inset-h;
+    boxes.scale={x,y,w,h};
+    panel(ctx,x,y,w,h,mm,.97);
+    const bx=x+barStart,by=y+padT+lH+gap,ly=y+padT+lH/2;
+    ctx.fillStyle='#fff';ctx.fillRect(bx,by,barPx,barH);
+    ctx.fillStyle='#1b2a24';ctx.fillRect(bx,by,barPx/4,barH);ctx.fillRect(bx+barPx/2,by,barPx/4,barH);
+    ctx.lineWidth=Math.max(1,mm(.2));ctx.strokeStyle='#1b2a24';ctx.strokeRect(bx,by,barPx,barH);
+    ctx.font='600 '+lfs+'px '+FONT;ctx.fillStyle='#1b2a24';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(l0,bx,ly);ctx.fillText(l1,bx+barPx/2,ly);ctx.fillText(l2,bx+barPx,ly);
+    ctx.beginPath();for(let k=0;k<=4;k++){const tx=bx+barPx*k/4;ctx.moveTo(tx,by-mm(.7));ctx.lineTo(tx,by);}
+    ctx.lineWidth=Math.max(1,mm(.18));ctx.stroke();
+  }
+  // ④ 图例（右下，仅列当前可见图层与图幅内实际绘制的元素）
+  if(S.cfg.legend){
+    const items=[];const lQ=layerById('quakes'),lA=layerById('aoi'),lB=layerById('buffer'),lLab=layerById('labels'),lG=layerById('grat');
+    const inView=q=>{
+      const p=toPx(q.lon,q.lat),r=markerRadiusMm(bandIdx(q.mag))*mm(1)+(S.cfg.halo?mm(.55):0);
+      return p[0]+r>=plot.x&&p[0]-r<=plot.x+plot.w&&p[1]+r>=plot.y&&p[1]-r<=plot.y+plot.h;
+    };
+    const shown=lQ.visible?S.quakes.filter(q=>q.mag>=S.cfg.minMag&&q.mag<=S.cfg.maxMag&&Number.isFinite(q.lon)&&Number.isFinite(q.lat)&&inView(q)):[];
+    for(let i=0;i<BANDS.length;i++){const n=shown.filter(q=>bandIdx(q.mag)===i).length;if(n)items.push({kind:'mag',i,n});}
+    if(S.cfg.depthSymbol&&shown.some(q=>(q.depth||0)>=70))items.push({kind:'depth',label:'空心圈：深源（≥70 km）'});
+    if(S.cfg.magLabel&&shown.some(q=>q.mag>=5))items.push({kind:'maglabel',label:'M≥5.0 震级注记'});
+    const rname=String(S.region.name||DEFAULT_PLACE),rshort=rname.length>12?rname.slice(0,12)+'…':rname;
+    if(lA.visible&&S.region.rings.length)items.push({kind:'line',label:(S.region.isAOI?'导入区域：':'目标区域：')+rshort,color:lA.color,width:lA.width});
+    if(lLab.visible)items.push({kind:'city',label:'地市名称',color:lLab.color});
+    if(lB.visible&&S.bufferKm>0)items.push({kind:'dash',label:'周边检索范围（'+S.bufferKm+' km）',color:lB.color});
+    if(lG.visible)items.push({kind:'line',label:'经纬网',color:lG.color,width:lG.width,dash:[1.2,1.2]});
+    const padX=mm(3.0),padT=mm(2.6),padB=mm(2.2),tfs=mm(3.2),ifs=mm(2.55);
+    // 图例震级圆与图面 1:1 同尺寸；行高与符号列宽按实际圆径自适应，杜绝压盖
+    const magR=i=>Math.max(mm(.75),markerRadiusMm(i)*mm(1));
+    const magItems=items.filter(it=>it.kind==='mag');
+    let maxAdj=0,maxR=0;
+    for(const it of magItems)maxR=Math.max(maxR,magR(it.i));
+    for(let j=1;j<magItems.length;j++)maxAdj=Math.max(maxAdj,magR(magItems[j-1].i)+magR(magItems[j].i));
+    const rowH=Math.max(mm(4.1),maxAdj+mm(.55),maxR+mm(1.8));
+    const symW=Math.max(mm(8.4),2*maxR+mm(1.2));
+    ctx.save();let textW=0;ctx.font='600 '+ifs+'px '+FONT;
+    const maxTextW=mm(82)-symW-mm(3.2)-padX*2;
+    const fit=t=>{if(ctx.measureText(t).width<=maxTextW)return t;let s=t;while(s.length>1&&ctx.measureText(s+'…').width>maxTextW)s=s.slice(0,-1);return s+'…';};
+    for(const it of items){if(it.label!==undefined)it.label=fit(it.label);const t=it.kind==='mag'?BANDS[it.i].label+' ('+it.n+')':it.label;textW=Math.max(textW,ctx.measureText(t).width);}
+    const maxRows=Math.max(1,Math.min(items.length,Math.floor((plot.h*.62-padT-padB-tfs*1.5)/rowH)));
+    const list=items.slice(0,maxRows);
+    const w=Math.min(mm(82),symW+mm(3.2)+textW+padX*2),h=padT+tfs*1.45+list.length*rowH+padB;
+    const x=plot.x+plot.w-inset-w,y=plot.y+plot.h-inset-h;
+    boxes.legend={x,y,w,h};
+    panel(ctx,x,y,w,h,mm,.97);
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.font='700 '+tfs+'px '+FONT;ctx.fillStyle='#1a3328';ctx.fillText('图  例',x+padX,y+padT+tfs*.72);
+    ctx.lineWidth=Math.max(1,mm(.16));ctx.strokeStyle='#cfd8d1';ctx.beginPath();ctx.moveTo(x+padX,y+padT+tfs*1.35);ctx.lineTo(x+w-padX,y+padT+tfs*1.35);ctx.stroke();
+    let cy=y+padT+tfs*1.45+rowH/2;const sx=x+padX,tx=sx+symW+mm(2.0);
+    const cityShort=String(S.region.name||DEFAULT_PLACE).replace(/(特别行政区|自治州|地区|盟|市|县|区)$/,'').slice(0,3)||'城市';
+    ctx.font='600 '+ifs+'px '+FONT;
+    for(const it of list){
+      const cx=sx+symW/2,sw=symW-mm(1.0);
+      if(it.kind==='mag'){
+        const r=magR(it.i);
+        ctx.globalAlpha=S.cfg.markerOpacity;ctx.fillStyle=bandColor(it.i);
+        ctx.beginPath();ctx.arc(cx,cy,Math.max(mm(.7),r),0,7);ctx.fill();ctx.globalAlpha=1;
+        ctx.lineWidth=Math.max(1,mm(lQ.width||.18));ctx.strokeStyle='#2b3b32';ctx.stroke();
+        ctx.fillStyle='#1f2f27';ctx.fillText(BANDS[it.i].label+' ('+it.n+')',tx,cy);
+      }else if(it.kind==='line'||it.kind==='dash'){
+        ctx.strokeStyle=it.color;ctx.lineWidth=Math.max(1,mm(it.width||.3));ctx.setLineDash((it.dash||[]).map(d=>mm(d)));
+        ctx.beginPath();ctx.moveTo(sx,cy);ctx.lineTo(sx+sw,cy);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='#1f2f27';ctx.fillText(it.label,tx,cy);
+      }else if(it.kind==='city'){
+        let cfs=mm(2.8);ctx.font='700 '+cfs+'px '+FONT;
+        while(ctx.measureText(cityShort).width>sw-mm(.6)&&cfs>mm(1.5)){cfs-=mm(.15);ctx.font='700 '+cfs+'px '+FONT;}
+        ctx.textAlign='center';ctx.lineWidth=mm(.6);ctx.strokeStyle='#fff';
+        ctx.strokeText(cityShort,cx,cy);ctx.fillStyle=it.color;ctx.fillText(cityShort,cx,cy);
+        ctx.textAlign='left';ctx.font='600 '+ifs+'px '+FONT;ctx.fillStyle='#1f2f27';ctx.fillText(it.label,tx,cy);
+      }else if(it.kind==='depth'){
+        ctx.beginPath();ctx.arc(cx,cy,mm(1.2),0,7);ctx.strokeStyle='#3b4b42';ctx.lineWidth=mm(.25);ctx.stroke();
+        ctx.fillStyle='#1f2f27';ctx.fillText(it.label,tx,cy);
+      }else if(it.kind==='maglabel'){
+        ctx.font='700 '+mm(2.4)+'px '+FONT;ctx.fillStyle='#1f2f27';ctx.fillText('M5.4',sx,cy);
+        ctx.font='600 '+ifs+'px '+FONT;ctx.fillText(it.label,tx,cy);
+      }
+      cy+=rowH;
+    }
+    if(items.length>list.length){ctx.font='400 '+mm(2.0)+'px '+FONT;ctx.fillStyle='#7a6a4a';ctx.fillText('其余 '+(items.length-list.length)+' 项未画出',x+padX,y+h-mm(1.7));}
+    ctx.restore();
+  }
+  // ⑤ 脚注（图廓下方外侧留白，避开下方经纬网刻度线）
+  if(S.cfg.showFoot){
+    const fs=mm(2.15),y=frame.y+frame.h+mm(3.0);
+    ctx.save();ctx.font='400 '+fs+'px '+FONT;ctx.fillStyle='#52665b';ctx.textAlign='center';ctx.textBaseline='middle';
+    const foot='行政边界：'+S.region.source+' · 地震目录：'+S.catalogLabel+' · 坐标：WGS84 / CGCS2000 · 示意成图，公开发布须按规定送审';
+    let ffs=fs;while(ctx.measureText(foot).width>frame.w-mm(6)&&ffs>mm(1.4)){ffs-=mm(.1);ctx.font='400 '+ffs+'px '+FONT;}
+    ctx.fillText(foot,frame.x+frame.w/2,y);ctx.restore();
+  }
+  return boxes;
+}
+function markerRadiusMm(band){return clamp((1.15+band*.62)*S.cfg.sizeScale,.75,7.2);}
+function drawRingSet(ctx,rings,toPx){
+  ctx.beginPath();
+  for(const r of rings){if(r.length<3)continue;r.forEach((p,i)=>{const q=toPx(p[0],p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();}
+}
+function drawGraticule(ctx,info,part){
+  const {mm,frame,plot,ext}=info,l=layerById('grat');
+  const step=(()=>{const d=Math.max(ext.maxLon-ext.minLon,ext.maxLat-ext.minLat);
+    for(const s of [.05,.1,.2,.5,1,2,5,10,20])if(d<=s*8)return s;return 30;})();
+  const tick=mm(1.2),fs=mm(2.7);
+  ctx.save();
+  if(part==='lines'){
+    if(S.cfg.gratLines){ctx.globalAlpha=l.opacity;ctx.strokeStyle=l.color;ctx.lineWidth=Math.max(1,mm(l.width));ctx.setLineDash([mm(1.4),mm(1.4)]);
+      for(let lon=Math.ceil(ext.minLon/step)*step;lon<=ext.maxLon;lon+=step){const x=info.toPx(lon,0)[0];ctx.beginPath();ctx.moveTo(x,plot.y);ctx.lineTo(x,plot.y+plot.h);ctx.stroke();}
+      for(let lat=Math.ceil(ext.minLat/step)*step;lat<=ext.maxLat;lat+=step){const y=info.toPx(0,lat)[1];ctx.beginPath();ctx.moveTo(plot.x,y);ctx.lineTo(plot.x+plot.w,y);ctx.stroke();}}
+    ctx.restore();return;
+  }
+  ctx.strokeStyle='#243a30';ctx.lineWidth=Math.max(1,mm(.38));ctx.strokeRect(frame.x,frame.y,frame.w,frame.h);
+  ctx.lineWidth=Math.max(1,mm(.18));ctx.strokeRect(plot.x,plot.y,plot.w,plot.h);
+  ctx.font='400 '+fs+'px '+FONT;ctx.fillStyle='#3e554a';ctx.strokeStyle='#3e554a';
+  const deg=d=>(Math.round(d*1000)/1000)+'°';
+  for(let lon=Math.ceil(ext.minLon/step)*step;lon<=ext.maxLon;lon+=step){
+    const x=info.toPx(lon,0)[0];if(x<plot.x||x>plot.x+plot.w)continue;
+    ctx.beginPath();ctx.moveTo(x,frame.y+frame.h-innerOf(info));ctx.lineTo(x,frame.y+frame.h);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x,frame.y);ctx.lineTo(x,frame.y+tick);ctx.stroke();
+    ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(deg(lon),x,frame.y+tick+mm(.2));
+  }
+  for(let lat=Math.ceil(ext.minLat/step)*step;lat<=ext.maxLat;lat+=step){
+    const y=info.toPx(0,lat)[1];if(y<plot.y||y>plot.y+plot.h)continue;
+    ctx.beginPath();ctx.moveTo(frame.x,y);ctx.lineTo(frame.x+innerOf(info),y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(frame.x+frame.w-innerOf(info),y);ctx.lineTo(frame.x+frame.w,y);ctx.stroke();
+    ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(deg(lat),frame.x+mm(.4),y-mm(1.7));
+  }
+  ctx.restore();
+}
+function innerOf(info){return info.plot.x-info.frame.x;}
+const TILE_CACHE=new Map();
+let basemapWarned=false;
+function tileUrl(x,y,z,tk){return 'https://t'+((x+y)%8)+'.tianditu.gov.cn/DataServer?T=img_w&x='+x+'&y='+y+'&l='+z+'&tk='+encodeURIComponent(tk);}
+function basemapTiles(info){
+  const l=layerById('base');if(!l.visible||!S.cfg.tk)return null;
+  const z=clamp(Math.round(Math.log2(MPD*Math.PI/(info.mpp*256)))+1,3,17),n=Math.pow(2,z);
+  const mx=lon=>(lon+180)/360*n,my=lat=>(1-Math.log(Math.tan(lat*RAD)+1/Math.cos(lat*RAD))/Math.PI)/2*n;
+  const a=info.fromPx(info.plot.x,info.plot.y+info.plot.h),b=info.fromPx(info.plot.x+info.plot.w,info.plot.y);
+  const x0=Math.floor(mx(a[0])),x1=Math.floor(mx(b[0])),y0=Math.floor(my(b[1])),y1=Math.floor(my(a[1]));
+  const out=[];
+  for(let x=x0;x<=x1&&x>=0&&x<n;x++)for(let y=y0;y<=y1&&y>=0&&y<n;y++)out.push({url:tileUrl(x,y,z,S.cfg.tk),x,y,z});
+  return out;
+}
+async function preloadBasemap(info){
+  const tiles=basemapTiles(info);if(!tiles||!tiles.length)return;
+  await Promise.all(tiles.filter(t=>!TILE_CACHE.has(t.url)).map(t=>new Promise(res=>{
+    const img=new Image();img.crossOrigin='anonymous';TILE_CACHE.set(t.url,{img,ok:false});
+    img.onload=()=>{TILE_CACHE.set(t.url,{img,ok:true});res();};
+    img.onerror=()=>{TILE_CACHE.delete(t.url);res();};
+    img.src=t.url;
+  })));
+  try{
+    const any=tiles.find(t=>{const r=TILE_CACHE.get(t.url);return r&&r.ok;});
+    if(any){const cv=document.createElement('canvas');cv.width=1;cv.height=1;const c=cv.getContext('2d');c.drawImage(TILE_CACHE.get(any.url).img,0,0,1,1);c.getImageData(0,0,1,1);}
+  }catch(e){
+    if(!basemapWarned){basemapWarned=true;toast('天地图影像未允许跨域读取，为保证导出成功已自动切换为纯矢量底图','warn');}
+    layerById('base').visible=false;
+    const idx=S.layers.findIndex(l=>l.id==='base'),cb=$$('#layerList .layer-item')[idx]&&$$('#layerList .layer-item')[idx].querySelector('input[type=checkbox]');
+    if(cb)cb.checked=false;
+  }
+}
+function drawOptionalBasemap(ctx,info){
+  const tiles=basemapTiles(info);if(!tiles||!tiles.length)return;
+  ctx.save();ctx.globalAlpha=layerById('base').opacity;
+  for(const t of tiles){const rec=TILE_CACHE.get(t.url);if(!rec||!rec.ok)continue;
+    const n=Math.pow(2,t.z),lon1=t.x/n*360-180,lon2=(t.x+1)/n*360-180;
+    const lat1=Math.atan(Math.sinh(Math.PI-2*(t.y/n)*Math.PI))/RAD,lat2=Math.atan(Math.sinh(Math.PI-2*((t.y+1)/n)*Math.PI))/RAD;
+    const p1=info.toPx(lon1,lat1),p2=info.toPx(lon2,lat2);
+    ctx.drawImage(rec.img,p1[0],p1[1],p2[0]-p1[0],p2[1]-p1[1]);
+  }
+  ctx.restore();
+}
+function renderMap(canvas){
+  const ctx=canvas.getContext('2d'),info=computeView(canvas),{mm,plot,toPx,ext}=info;
+  ctx.save();ctx.fillStyle=S.cfg.bg;ctx.fillRect(0,0,info.W,info.H);
+  const boxes=drawDecorations(ctx,info,false);
+  S.lastBoxes=boxes;
+  ctx.save();ctx.beginPath();ctx.rect(plot.x,plot.y,plot.w,plot.h);ctx.clip();
+  // 天地图影像底图（可选，预览与导出共用同一套瓦片缓存）
+  drawOptionalBasemap(ctx,info);
+  // 海陆底色：以国标市级矢量围成陆域，域外为浅海色，提升沿海图幅可读性
+  const lLand=layerById('land');
+  if(lLand.visible&&S.geo.l2&&!layerById('base').visible){
+    ctx.save();ctx.fillStyle='#e6eff2';ctx.fillRect(plot.x,plot.y,plot.w,plot.h);
+    let hasLand=false;
+    for(const f of S.geo.l2.features){const rings=collectRings(f);if(!rings.length)continue;
+      const bb=bboxOfRings(rings);if(!bb||bb.maxLon<ext.minLon||bb.minLon>ext.maxLon||bb.maxLat<ext.minLat||bb.minLat>ext.maxLat)continue;
+      drawRingSet(ctx,rings,toPx);ctx.globalAlpha=lLand.opacity;ctx.fillStyle=lLand.color;ctx.fill('evenodd');hasLand=true;}
+    if(!hasLand){ctx.globalAlpha=1;ctx.fillStyle=S.cfg.bg;ctx.fillRect(plot.x,plot.y,plot.w,plot.h);}
+    ctx.restore();
+  }
+  if(layerById('grat').visible)drawGraticule(ctx,info,'lines');
+  // 行政边界（由粗到细）
+  const drawFeatures=(fc,key)=>{const l=layerById(key);if(!l.visible)return;const fs=(fc&&fc.features)||[];
+    ctx.save();ctx.globalAlpha=l.opacity;ctx.strokeStyle=l.color;ctx.lineWidth=Math.max(.7,mm(l.width));ctx.lineJoin='round';
+    for(const f of fs){const rings=collectRings(f);if(!rings.length)continue;
+      let vis=false;const bb=bboxOfRings(rings);if(bb&&!(bb.maxLon<ext.minLon||bb.minLon>ext.maxLon||bb.maxLat<ext.minLat||bb.minLat>ext.maxLat))vis=true;
+      if(!vis)continue;
+      drawRingSet(ctx,rings,toPx);ctx.stroke();}
+    ctx.restore();};
+  if(S.geo.l1)drawFeatures(S.geo.l1,'prov');
+  if(S.geo.l2)drawFeatures(S.geo.l2,'city');
+  if(S.geo.l3)drawFeatures(S.geo.l3,'county');
+  // 周边检索范围（虚线框）
+  const lBuf=layerById('buffer'),lAoi=layerById('aoi');
+  const eb=expandBbox(S.region.bbox||{minLon:ext.minLon,minLat:ext.minLat,maxLon:ext.maxLon,maxLat:ext.maxLat},S.bufferKm);
+  if(lBuf.visible&&eb&&S.bufferKm>0){
+    const p1=toPx(eb.minLon,eb.maxLat),p2=toPx(eb.maxLon,eb.minLat);
+    ctx.save();ctx.globalAlpha=lBuf.opacity;ctx.strokeStyle=lBuf.color;ctx.lineWidth=Math.max(1,mm(lBuf.width));
+    ctx.setLineDash([mm(2.0),mm(1.2)]);ctx.strokeRect(p1[0],p1[1],p2[0]-p1[0],p2[1]-p1[1]);ctx.restore();
+  }
+  // 目标区域高亮
+  if(lAoi.visible&&S.region.rings.length){
+    ctx.save();drawRingSet(ctx,S.region.rings,toPx);
+    ctx.globalAlpha=.07;ctx.fillStyle=lAoi.color;ctx.fill('evenodd');
+    ctx.globalAlpha=lAoi.opacity;ctx.strokeStyle=lAoi.color;ctx.lineWidth=Math.max(1,mm(lAoi.width));ctx.stroke();ctx.restore();
+  }
+  // 地震震中
+  const lQ=layerById('quakes');
+  const shown=S.quakes.filter(q=>q.mag>=S.cfg.minMag&&q.mag<=S.cfg.maxMag);
+  if(lQ.visible&&shown.length){
+    const sorted=shown.slice().sort((a,b)=>a.mag-b.mag);
+    for(const q of sorted){
+      const p=toPx(q.lon,q.lat);if(p[0]<plot.x-mm(8)||p[0]>plot.x+plot.w+mm(8)||p[1]<plot.y-mm(8)||p[1]>plot.y+plot.h+mm(8))continue;
+      const bi=bandIdx(q.mag),r=markerRadiusMm(bi)*mm(1);
+      ctx.save();ctx.globalAlpha=S.cfg.markerOpacity;
+      if(S.cfg.halo){ctx.beginPath();ctx.arc(p[0],p[1],r+mm(.55),0,7);ctx.fillStyle='rgba(255,255,255,.72)';ctx.fill();}
+      ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);
+      const deep=S.cfg.depthSymbol&&(q.depth||0)>=70;
+      ctx.fillStyle=deep?'#fff':bandColor(bi);ctx.fill();
+      ctx.lineWidth=Math.max(1,mm(lQ.width||.18));ctx.strokeStyle=deep?bandColor(bi):'#2b3b32';ctx.stroke();
+      if(deep){ctx.beginPath();ctx.arc(p[0],p[1],Math.max(mm(.45),r*.38),0,7);ctx.fillStyle=bandColor(bi);ctx.fill();}
+      ctx.restore();
+      if(S.cfg.magLabel&&q.mag>=5){
+        ctx.save();ctx.font='700 '+mm(2.3)+'px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
+        ctx.lineWidth=mm(.6);ctx.strokeStyle='#fff';ctx.strokeText('M'+q.mag.toFixed(1),p[0]+r+mm(.5),p[1]);
+        ctx.fillStyle='#25332c';ctx.fillText('M'+q.mag.toFixed(1),p[0]+r+mm(.5),p[1]);ctx.restore();
+      }
+    }
+  }
+  // 地市名称注记（两遍避让三要素与彼此）
+  const lLab=layerById('labels');
+  if(lLab.visible){
+    const labels=buildCityLabels().slice().sort((a,b)=>(a.name===S.region.name?-1:b.name===S.region.name?1:b.area-a.area));
+    const placed=[];const pad=mm(1.0);
+    const blocked=Object.values(boxes).map(b=>({x:b.x-pad,y:b.y-pad,w:b.w+2*pad,h:b.h+2*pad}));
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+    for(const c of labels){
+      const p=toPx(c.pt[0],c.pt[1]);if(p[0]<plot.x+mm(2)||p[0]>plot.x+plot.w-mm(2)||p[1]<plot.y+mm(2)||p[1]>plot.y+plot.h-mm(2))continue;
+      const isTarget=c.name===S.region.name||c.name===S.region.name.replace(/市$/,'');
+      const fs=mm(S.cfg.labelSize*(isTarget?1.18:1));
+      ctx.font=(isTarget?'800 ':'600 ')+fs+'px '+FONT;
+      const tw=ctx.measureText(c.name).width,th=fs*1.15;
+      const box={x:p[0]-tw/2-mm(.8),y:p[1]-th/2-mm(.5),w:tw+mm(1.6),h:th+mm(1.0)};
+      if(blocked.some(b=>overlap(box,b))||placed.some(b=>overlap(box,b)))continue;
+      placed.push(box);
+      ctx.globalAlpha=lLab.opacity;
+      if(S.cfg.halo){ctx.lineWidth=Math.max(1,mm(.75));ctx.strokeStyle='rgba(255,255,255,.94)';ctx.strokeText(c.name,p[0],p[1]);}
+      ctx.fillStyle=isTarget?lLab.color:'#3a4d45';ctx.fillText(c.name,p[0],p[1]);
+    }
+    ctx.restore();
+  }
+  ctx.restore(); // end plot clip
+  // 图廓、经纬度刻度与网格标注（置于图廓边栏，不被图面裁切）
+  if(layerById('grat').visible)drawGraticule(ctx,info,'frame');
+  drawDecorations(ctx,info,true);
+  ctx.restore();
+  checkLayout(boxes);
+}
+function checkLayout(b){
+  const pairs=[['north','title'],['north','legend'],['scale','legend'],['scale','title'],['north','scale']];
+  const bad=pairs.filter(([a,c])=>overlap(b[a],b[c])).map(p=>p.join('/'));
+  const ok=bad.length===0;
+  $('#layoutStatus').className=ok?'ok':'bad';
+  $('#layoutStatus').textContent=ok?'版面自检：指北针右上 · 比例尺左下 · 图例右下，三要素齐全且互不重叠':'版面自检：存在压盖（'+bad.join('、')+'）';
+}
+
+/* ---------------- 预览与交互 ---------------- */
+const previewCanvas=$('#previewCanvas');
+let raf=0;
+function requestRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderPreview();});}
+async function renderPreview(){
+  const W=Math.round(S.cfg.widthIn*96),H=Math.round(W*S.cfg.aspect);
+  previewCanvas.width=W;previewCanvas.height=H;
+  const info=computeView(previewCanvas);
+  await preloadBasemap(info);
+  renderMap(previewCanvas);
+  $('#zoomInfo').textContent='缩放 '+Math.round((S.view.zoom||1)*100)+'%';
+  $('#scaleInfo').textContent='约 1:'+Math.round(info.denom).toLocaleString('en-US');
+}
+function updateExportPreview(){
+  const W=Math.round(S.cfg.widthIn*S.cfg.dpi),H=Math.round(S.cfg.widthIn*S.cfg.aspect*S.cfg.dpi);
+  $('#dpiPreview').textContent='当前 '+S.cfg.dpi+' ppi · '+S.cfg.widthIn.toFixed(2)+' in 宽 · '+W+' × '+H+' px';
+}
+function renderStats(){
+  $('#stCount').textContent=S.quakes.length;
+  $('#stMax').textContent=S.quakes.length?'M '+Math.max(...S.quakes.map(q=>q.mag)).toFixed(1):'—';
+  $('#stRegion').textContent=S.region.name;
+  $('#stSrc').textContent=S.catalogLabel.split(' · ')[0];
+}
+function renderLayerList(){
+  const box=$('#layerList');box.innerHTML='';
+  for(const l of S.layers){
+    const row=document.createElement('div');row.className='layer-item';
+    row.innerHTML='<input type="checkbox" '+(l.visible?'checked':'')+' aria-label="'+esc(l.name)+'">'
+      +'<span class="sw" style="background:'+(l.color||'#ddd')+'"></span>'
+      +'<span class="nm">'+esc(l.name)+'</span>'
+      +(l.width?'<input type="color" value="'+l.color+'" title="颜色"><input type="range" min="10" max="100" value="'+Math.round(l.opacity*100)+'" title="透明度">':'');
+    const cb=row.querySelector('input[type=checkbox]'),sw=row.querySelector('.sw');
+    cb.addEventListener('change',async()=>{
+      l.visible=cb.checked;
+      if(cb.checked&&l.id==='prov'&&!S.geo.l1){busy(true,'正在加载省级国标矢量…');try{await loadLevel(1);}catch(e){toast('省级边界加载失败：'+e.message,'warn');l.visible=false;cb.checked=false;}finally{busy(false);}}
+      if(cb.checked&&l.id==='county'&&!S.geo.l3){busy(true,'正在加载区县级国标矢量（约 10 MB）…');try{await loadLevel(3);}catch(e){toast('区县边界加载失败：'+e.message,'warn');l.visible=false;cb.checked=false;}finally{busy(false);}}
+      if(cb.checked&&l.id==='base'&&!S.cfg.tk){toast('请先在「区域与周边范围」填写自备天地图 token','warn');l.visible=false;cb.checked=false;}
+      savePrefs();requestRender();
+    });
+    const col=row.querySelector('input[type=color]'),op=row.querySelector('input[type=range]');
+    if(col)col.addEventListener('input',()=>{l.color=col.value;sw.style.background=l.color;savePrefs();requestRender();});
+    if(op)op.addEventListener('input',()=>{l.opacity=+op.value/100;savePrefs();requestRender();});
+    box.appendChild(row);
+  }
+}
+
+/* ---------------- 导出 PNG ---------------- */
+async function exportPng(copy){
+  syncCfgFromInputs();updateExportPreview();
+  const dpi=S.cfg.dpi,W=Math.round(S.cfg.widthIn*dpi),H=Math.round(S.cfg.widthIn*S.cfg.aspect*dpi);
+  if(W*H>50000000){toast('导出画布过大（>50 MP），请降低 DPI 或图幅宽度','err');return;}
+  busy(true,'正在生成 '+W+' × '+H+' px（'+dpi+' ppi）成图…');
+  try{
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    await preloadBasemap(computeView(c));
+    renderMap(c);
+    const blob=await new Promise(res=>c.toBlob(res,'image/png'));
+    if(!blob)throw new Error('画布导出失败（可能受跨域污染），请关闭影像底图后重试');
+    const out=addPngPhys(await blob.arrayBuffer(),Math.round(dpi/.0254));
+    const finalBlob=new Blob([out],{type:'image/png'});
+    if(copy){
+      if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':finalBlob})]);toast('已复制图片到剪贴板');}
+      else toast('当前浏览器不支持复制图片，请使用导出按钮','warn');
+   }else{
+      downloadBlob(finalBlob,(S.region.name||'地震分布图').replace(/[\\/:*?"<>|]/g,'_')+'_地震分布图_'+dpi+'ppi.png');
+      toast('已导出 '+W+' × '+H+' px · '+dpi+' ppi PNG（含打印分辨率）');
+    }
+  }catch(err){toast('导出失败：'+err.message,'err');}
+  finally{busy(false);}
+}
+
+/* ---------------- 事件绑定 ---------------- */
+function bindDrop(dropId,inputId,kind){
+  const d=$(dropId),f=$(inputId);
+  d.addEventListener('click',()=>f.click());
+  f.addEventListener('change',()=>{if(f.files[0])readImportFile(f.files[0],kind);f.value='';});
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');if(e.dataTransfer.files[0])readImportFile(e.dataTransfer.files[0],kind);});
+}
+function bindAll(){
+  $('#btnLoadPlace').addEventListener('click',()=>loadPlace($('#inpPlace').value));
+  $('#inpPlace').addEventListener('keydown',e=>{if(e.key==='Enter')loadPlace($('#inpPlace').value);});
+  $('#selBoundarySrc').addEventListener('change',()=>loadPlace($('#inpPlace').value));
+  $('#btnQuery').addEventListener('click',queryOnline);
+  $('#btnDemo').addEventListener('click',loadDemo);
+  $('#btnCsv').addEventListener('click',exportCsv);
+  $('#btnGeo').addEventListener('click',exportGeo);
+  $('#btnClearCat').addEventListener('click',()=>{S.quakes=[];S.catalogLabel='未加载目录';renderStats();requestRender();});
+  bindDrop('#dropAOI','#fileAOI','aoi');bindDrop('#dropCat','#fileCat','cat');
+  const setBuffer=v=>{S.bufferKm=clamp(+v||0,0,2000);$('#rngBuffer').value=Math.min(1000,S.bufferKm);$('#inpBuffer').value=S.bufferKm;$('#vBuffer').textContent=S.bufferKm;
+    if(!S.region.isAOI)$('#inpSub').value='目标区域：'+S.region.name+' · 周边 '+S.bufferKm+' km · 边界：'+S.region.source;
+    syncCfgFromInputs();savePrefs();requestRender();};
+  $('#rngBuffer').addEventListener('input',e=>setBuffer(e.target.value));
+  $('#inpBuffer').addEventListener('change',e=>setBuffer(e.target.value));
+  const resetView=()=>{S.view={zoom:1,offX:0,offY:0};requestRender();};
+  $('#btnResetView').addEventListener('click',resetView);
+  $('#btnPanReset').addEventListener('click',resetView);
+  $('#btnZoomIn').addEventListener('click',()=>{S.view.zoom=clamp((S.view.zoom||1)*1.25,.3,12);requestRender();});
+  $('#btnZoomOut').addEventListener('click',()=>{S.view.zoom=clamp((S.view.zoom||1)/1.25,.3,12);requestRender();});
+  const bindCfg=(sel,fn)=>$(sel).addEventListener('input',e=>{fn(e);syncCfgFromInputs();updateExportPreview();savePrefs();requestRender();});
+  bindCfg('#rngSize',e=>$('#vSize').textContent=(+e.target.value).toFixed(1));
+  bindCfg('#rngOp',e=>$('#vOp').textContent=e.target.value);
+  bindCfg('#rngLabel',e=>$('#vLabel').textContent=(+e.target.value).toFixed(1));
+  ['#inpDpi','#inpWidthIn','#selAspect','#selScheme','#inpMagLo','#inpMagHi','#inpTitle','#inpSub','#inpBg','#chkHalo','#chkDepth','#chkMagLabel','#chkGratLines','#chkShowTitleSub','#chkFoot','#chkNorth','#chkScale','#chkLegend','#inpTk'].forEach(s=>{
+    $(s).addEventListener('input',()=>{syncCfgFromInputs();updateExportPreview();savePrefs();requestRender();});
+    $(s).addEventListener('change',()=>{syncCfgFromInputs();updateExportPreview();savePrefs();requestRender();});
+  });
+  $$('.eb-group button[data-dpi]').forEach(b=>b.addEventListener('click',()=>{$('#inpDpi').value=b.dataset.dpi;syncCfgFromInputs();updateExportPreview();savePrefs();}));
+  $('#btnExport').addEventListener('click',()=>exportPng(false));
+  $('#btnCopy').addEventListener('click',()=>exportPng(true));
+  $('#btnSetDefault').addEventListener('click',()=>{savePrefs({defaultPlace:S.region.name});toast('已将「'+S.region.name+'」设为默认地区');});
+  // 画布拖拽与滚轮
+  let drag=null;
+  previewCanvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:S.view.offX||0,oy:S.view.offY||0};previewCanvas.classList.add('dragging');previewCanvas.setPointerCapture(e.pointerId);});
+  previewCanvas.addEventListener('pointermove',e=>{if(!drag)return;const sc=previewCanvas.width/(S.cfg.widthIn*25.4);S.view.offX=drag.ox-(e.clientX-drag.x)*sc;S.view.offY=drag.oy-(e.clientY-drag.y)*sc;requestRender();});
+  const endDrag=()=>{drag=null;previewCanvas.classList.remove('dragging');};
+  previewCanvas.addEventListener('pointerup',endDrag);previewCanvas.addEventListener('pointercancel',endDrag);
+  previewCanvas.addEventListener('wheel',e=>{e.preventDefault();S.view.zoom=clamp((S.view.zoom||1)*(e.deltaY<0?1.12:1/1.12),.3,12);requestRender();},{passive:false});
+}
+
+/* ---------------- 启动 ---------------- */
+async function init(){
+  $('#inpEnd').value=new Date().toISOString().slice(0,10);
+  loadPrefs();renderLayerList();bindAll();updateExportPreview();
+  try{
+    await loadLevel(2);buildCityLabels();
+    await loadPlace($('#inpPlace').value||DEFAULT_PLACE);
+    loadDemo();
+  }catch(err){
+    toast('国标边界加载失败：'+err.message+'，已使用内置示意范围；可稍后重试或导入本地区域文件','warn');
+    loadDemo();
+  }
+}
+init();
+})();
+</script>
+</body>
+</html>
